@@ -364,6 +364,25 @@ describe("file indexing", () => {
       expect(errors[0]!.error).toContain("Refusing to index non-UTF-8 file:");
       indexer.close();
     }, 120_000);
+
+    test("a non-UTF-8 file with a record from an earlier version is refused, and the record is dropped", async () => {
+      const { docs, indexer } = setup();
+      const good = join(docs, "good.txt");
+      writeFileSync(good, "a plain ASCII file about the retention policy\n");
+      await indexer.indexFile({ file_path: good });
+      const latin1 = join(docs, "latin1.txt");
+      const bytes = Buffer.from("caf\xe9 au lait and the quarterly review\n", "latin1");
+      writeFileSync(latin1, bytes);
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      // An earlier version decoded with Buffer.toString and stored this hash with U+FFFD text.
+      const goodRecord = Object.values(indexer.metadata)[0]!;
+      indexer.metadata[hash] = { ...goodRecord, file_name: "latin1.txt", file_path: latin1, file_hash: hash };
+
+      await expect(indexer.indexFile({ file_path: latin1 })).rejects.toThrow("Refusing to index non-UTF-8 file:");
+      expect(hash in indexer.metadata).toBe(false);
+      expect(indexer.listIndexedFiles().map((f) => f.file_name)).toEqual(["good.txt"]);
+      indexer.close();
+    }, 120_000);
   });
 
   describe("a file with no text", () => {
