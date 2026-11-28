@@ -15,6 +15,7 @@ import {
   currentVector,
   embed,
   embeddingToBlob,
+  hasNonAscii,
 } from "./embeddings.ts";
 import { classifySectors } from "./sectors.ts";
 import type { SectorType } from "./types.ts";
@@ -105,6 +106,18 @@ export class ActiveStore {
       CREATE INDEX IF NOT EXISTS idx_memories_salience ON memories(salience);
       CREATE INDEX IF NOT EXISTS idx_memories_created ON memories(created_at);
     `);
+    // user_version 0: a row may hold a vector that a version before the non-ASCII fix of embed() wrote, built from
+    // its ASCII tokens only. Embed each row with non-ASCII content again, once, then mark the store as version 1.
+    const { user_version } = this.db.query("PRAGMA user_version").get() as { user_version: number };
+    if (user_version < 1) {
+      this.db.transaction(() => {
+        const update = this.db.query("UPDATE memories SET embedding = ? WHERE id = ?");
+        for (const row of this.db.query("SELECT id, content FROM memories").all() as Array<{ id: string; content: string }>) {
+          if (hasNonAscii(row.content)) update.run(embeddingToBlob(embed(row.content)), row.id);
+        }
+        this.db.exec("PRAGMA user_version = 1");
+      })();
+    }
   }
 
   addMemory(opts: {

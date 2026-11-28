@@ -96,6 +96,14 @@ export function embed(text: string): Float32Array {
 }
 
 /**
+ * True when the text holds a character outside ASCII. A vector that a version before the non-ASCII fix of `embed`
+ * stored for such a text holds its ASCII tokens only.
+ */
+export function hasNonAscii(text: string): boolean {
+  return /[^\x00-\x7f]/.test(text);
+}
+
+/**
  * The vector to rank a stored text by. A store written before `embed` read non-ASCII text holds the vector with 1
  * in slot 0 for a text that has no ASCII token, and that vector ranks every such text equal. For it, embed the
  * text again. Any other stored vector is returned as it is. A text that has no token at all gets the vector

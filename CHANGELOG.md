@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **`index_file` decodes a file with a known hash again before it answers `already_indexed`.** An earlier version stored a non-UTF-8 file with U+FFFD in place of each invalid byte. A re-index answered `already_indexed` from the hash and never reached the strict decode. Now the record of such a file is dropped, the drop is saved, and the call is refused with `Refusing to index non-UTF-8 file:`. The stored chunk files of the dropped hash stay on disk. A record that no call reaches again stays until its file is indexed again.
+- **A row or chunk stored before the non-ASCII fix of `embed()` is ranked by all its tokens.** A mixed row (ASCII and, for example, Chinese) held a vector of its ASCII tokens only, so a Chinese query missed it. The active store now embeds each row with non-ASCII content again, once, when it opens a database with `PRAGMA user_version` 0, and then sets `user_version` to 1. The migration recomputes the `embedding` column only; `content` does not change. A sidecar now has `version: 2`. For a version-1 sidecar, `searchSidecar` embeds each non-ASCII chunk again at read time. A one-character query of an unspaced script still matches only a run of one (pinned limit, unchanged).
 
 ### Fixed
 

@@ -45,9 +45,9 @@ This report lists each source file that the map census finds, with a disposition
 | --- | --- | --- | --- | --: |
 | `src/example.ts` | remember-mcp | src | orphan | 97 |
 | `src/index.ts` | remember-mcp | src | build-entry | 38 |
-| `src/remember/active-store.ts` | remember-mcp | src | reachable | 303 |
-| `src/remember/archive.ts` | remember-mcp | src | reachable | 233 |
-| `src/remember/embeddings.ts` | remember-mcp | src | reachable | 139 |
+| `src/remember/active-store.ts` | remember-mcp | src | reachable | 316 |
+| `src/remember/archive.ts` | remember-mcp | src | reachable | 235 |
+| `src/remember/embeddings.ts` | remember-mcp | src | reachable | 147 |
 | `src/remember/ensure-dir.ts` | remember-mcp | src | reachable | 29 |
 | `src/remember/file-indexer.ts` | remember-mcp | src | reachable | 671 |
 | `src/remember/index.ts` | remember-mcp | src | build-entry | 11 |
@@ -61,7 +61,7 @@ This report lists each source file that the map census finds, with a disposition
 | `tests/archival.test.ts` | (root) | tests | test | 95 |
 | `tests/archive-names.test.ts` | (root) | tests | test | 149 |
 | `tests/bare-paths.test.ts` | (root) | tests | test | 155 |
-| `tests/embeddings.test.ts` | (root) | tests | test | 290 |
+| `tests/embeddings.test.ts` | (root) | tests | test | 355 |
 | `tests/ensure-dir.test.ts` | (root) | tests | test | 51 |
 | `tests/file-indexing.test.ts` | (root) | tests | test | 645 |
 | `tests/mcp-stdio.test.ts` | (root) | tests | test | 141 |
