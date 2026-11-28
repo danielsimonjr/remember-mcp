@@ -91,6 +91,15 @@ function looksBinary(sample: Buffer): boolean {
 // order mark in the text, as `toString` did, so a valid file decodes to the same string as before.
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
+function isStrictUtf8(data: Buffer): boolean {
+  try {
+    STRICT_UTF8.decode(data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // The header that `chunkCodeWithLines` writes before the lines of a chunk, without its line break.
 function lineHeaderOf(chunkText: string): string | undefined {
   const match = /^\[.*:\d+-\d+\]\n/.exec(chunkText);
@@ -356,6 +365,13 @@ export class FileIndexer {
     const fileType = this._getFileType(resolved);
     const existing = this.metadata[fileHash];
     if (existing) {
+      // An earlier version decoded with `Buffer.toString`, which puts U+FFFD for an invalid byte, and stored the
+      // damaged text under this hash. Decode again before the answer, so that record is dropped and the file refused.
+      if (fileType !== "pdf" && fileType !== "epub" && !isStrictUtf8(readFileSync(resolved))) {
+        delete this.metadata[fileHash];
+        this._saveMetadata();
+        throw Object.assign(new Error(`Refusing to index non-UTF-8 file: ${resolved}`), { name: "PermissionError" });
+      }
       return {
         status: "already_indexed",
         file_path: existing.file_path ?? resolved,

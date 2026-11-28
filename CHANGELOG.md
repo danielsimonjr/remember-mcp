@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **`index_file` decodes a file with a known hash again before it answers `already_indexed`.** An earlier version stored a non-UTF-8 file with U+FFFD in place of each invalid byte. A re-index answered `already_indexed` from the hash and never reached the strict decode. Now the record of such a file is dropped, the drop is saved, and the call is refused with `Refusing to index non-UTF-8 file:`. The stored chunk files of the dropped hash stay on disk. A record that no call reaches again stays until its file is indexed again.
+
+### Fixed
+
 - **A file index that an earlier version built no longer keeps the record of an empty file.** Before `index_file`
   refused a zero-byte file, it stored an empty code file with a header-only chunk, under the SHA-256 that every empty
   file shares. The tool list has no tool that removes a record, so a persistent `file_index/` kept that record:
