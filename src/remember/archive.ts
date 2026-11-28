@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import QRCode from "qrcode";
-import { cosine, currentVector, embed } from "./embeddings.ts";
+import { cosine, embed, hasNonAscii } from "./embeddings.ts";
 import { ensureDir } from "./ensure-dir.ts";
 
 /**
@@ -27,7 +27,8 @@ export interface ArchiveChunk {
  * It holds every chunk with its embedding, so a search does not decode the video.
  */
 export interface ArchiveSidecar {
-  version: 1;
+  /** 2 for a sidecar that the current `embed` wrote. Version 1 holds an ASCII-only vector for a non-ASCII chunk. */
+  version: 1 | 2;
   chunks: ArchiveChunk[];
   created_at: number;
   total_chunks: number;
@@ -68,7 +69,7 @@ function splitForQr(text: string): string[] {
 
 function writeSidecar(indexPath: string, chunks: string[]): ArchiveSidecar {
   const sidecar: ArchiveSidecar = {
-    version: 1,
+    version: 2,
     created_at: Date.now(),
     total_chunks: chunks.length,
     chunks: chunks.map((text) => ({
@@ -225,7 +226,8 @@ export function searchSidecar(
   if (!data || data.chunks.length === 0) return [];
   const q = embed(query);
   const scored = data.chunks.map((chunk) => {
-    const emb = currentVector(Float32Array.from(chunk.embedding), chunk.text);
+    // A version-1 sidecar holds the vector of the ASCII tokens alone for a chunk with other text. Embed it again.
+    const emb = data.version !== 2 && hasNonAscii(chunk.text) ? embed(chunk.text) : Float32Array.from(chunk.embedding);
     return { text: chunk.text, score: cosine(q, emb) };
   });
   scored.sort((a, b) => b.score - a.score);

@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **A row or chunk stored before the non-ASCII fix of `embed()` is ranked by all its tokens.** A mixed row (ASCII and, for example, Chinese) held a vector of its ASCII tokens only, so a Chinese query missed it. The active store now embeds each row with non-ASCII content again, once, when it opens a database with `PRAGMA user_version` 0, and then sets `user_version` to 1. The migration recomputes the `embedding` column only; `content` does not change. A sidecar now has `version: 2`. For a version-1 sidecar, `searchSidecar` embeds each non-ASCII chunk again at read time. A one-character query of an unspaced script still matches only a run of one (pinned limit, unchanged).
+
+### Fixed
+
 - **A file index that an earlier version built no longer keeps the record of an empty file.** Before `index_file`
   refused a zero-byte file, it stored an empty code file with a header-only chunk, under the SHA-256 that every empty
   file shares. The tool list has no tool that removes a record, so a persistent `file_index/` kept that record:

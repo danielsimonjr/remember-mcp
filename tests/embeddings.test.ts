@@ -287,4 +287,69 @@ describe("query over memories in a script without spaces", () => {
     expect(hits[0]?.text).toBe(MEMORIES[1]!);
     expect(hits[0]!.score - hits[1]!.score).toBeGreaterThan(0.1);
   });
+  // A mixed row: the same ASCII word in each, so a vector of the ASCII tokens alone ranks the three equal.
+  const MIXED = MEMORIES.map((text) => `note ${text}`);
+
+  test("a mixed row that an older version stored with its ASCII tokens only is found after the store opens", async () => {
+    const dir = makeDir();
+    const first = makeSystem(dir);
+    for (const content of MIXED) await first.addMemory({ content });
+    first.close();
+    const db = new Database(join(dir, "active.db"));
+    for (const row of db.query("SELECT id, content FROM memories").all() as Array<{ id: string; content: string }>) {
+      db.query("UPDATE memories SET embedding = ? WHERE id = ?").run(embeddingToBlob(firstVersionEmbed(row.content)), row.id);
+    }
+    db.exec("PRAGMA user_version = 0");
+    db.close();
+
+    const s = makeSystem(dir);
+    try {
+      const hits = await s.query({ query: "证书轮换", k: 3, include_archive: false });
+      expect(hits[0]?.content).toBe(MIXED[1]!);
+      expect(hits[0]!.score - hits[1]!.score).toBeGreaterThan(0.1);
+    } finally {
+      s.close();
+    }
+  }, 120_000);
+
+  test("the store re-embeds old rows once: a second open leaves the vectors as the first open wrote them", async () => {
+    const dir = makeDir();
+    const first = makeSystem(dir);
+    for (const content of MIXED) await first.addMemory({ content });
+    first.close();
+    const db = new Database(join(dir, "active.db"));
+    db.query("UPDATE memories SET embedding = ?").run(embeddingToBlob(firstVersionEmbed(MIXED[0]!)));
+    db.exec("PRAGMA user_version = 0");
+    db.close();
+    makeSystem(dir).close();
+    const read = () => {
+      const d = new Database(join(dir, "active.db"));
+      const rows = d.query("SELECT id, embedding FROM memories ORDER BY id").all() as Array<{ id: string; embedding: Uint8Array }>;
+      const version = (d.query("PRAGMA user_version").get() as { user_version: number }).user_version;
+      d.close();
+      return { rows: rows.map((r) => [r.id, Buffer.from(r.embedding).toString("hex")]), version };
+    };
+    const once = read();
+    expect(once.version).toBe(1);
+    makeSystem(dir).close();
+    expect(read()).toEqual(once);
+  }, 120_000);
+
+  test("a mixed chunk of a version-1 sidecar is ranked by its own tokens", () => {
+    const dir = makeDir();
+    const sidecar = join(dir, "old.json");
+    writeFileSync(
+      sidecar,
+      JSON.stringify({
+        version: 1,
+        created_at: 0,
+        total_chunks: 3,
+        chunks: MIXED.map((text) => ({ text, embedding: Array.from(firstVersionEmbed(text)) })),
+      }),
+      "utf8",
+    );
+    const hits = searchSidecar(sidecar, "证书轮换", 3);
+    expect(hits[0]?.text).toBe(MIXED[1]!);
+    expect(hits[0]!.score - hits[1]!.score).toBeGreaterThan(0.1);
+  });
 });
