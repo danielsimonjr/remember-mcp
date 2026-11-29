@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Removed
+
+- **`RememberSystemOptions.auto_archive_enabled` and `RememberSystem.autoArchiveEnabled` are deleted.** The option was stored and never read, so it promised an automatic archive that never ran. Use `ArchivalScheduler` to archive on a timer. A stored config that still carries the key is ignored without an error; a TypeScript object literal that names the key is now a compile error.
+
 ### Fixed
 
 - **`query_memory` no longer claims `readOnlyHint: true`.** A query raises the salience and `last_seen_at` of each returned active memory, so the hint was false. The annotation is removed; no other hint replaces it. A client that auto-approves read-only tools now treats `query_memory` as a tool that can write.
