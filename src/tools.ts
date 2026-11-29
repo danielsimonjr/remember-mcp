@@ -40,7 +40,6 @@ function getSystem(): RememberSystem {
       archive_dir: "mcp_archives/",
       archive_threshold_days: 60,
       archive_min_salience: 0.2,
-      auto_archive_enabled: false,
     });
     scheduler = new ArchivalScheduler(rememberSystem, 86_400, false);
   }

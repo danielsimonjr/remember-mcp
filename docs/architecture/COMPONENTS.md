@@ -108,7 +108,6 @@ Behavior notes:
 - **Recall.** `recallFromArchive` validates the content, finds the archive with `_lookupArchive`, and checks that the video file exists. The method then calls `addMemory` with the metadata `recalled_from`. The method never reads the archive.
 - **Lookup.** `_lookupArchive` matches the argument against the full video path, the file name and the file stem. With a user id, the lookup searches that key only. Without one, the lookup searches every key.
 - **Statistics.** `getStats` adds the archive sizes that exist on disk. The `compression_ratio` field is the total size divided by the database size. The value is 1 when the database file is missing.
-- **Reserved option.** `auto_archive_enabled` is stored as `autoArchiveEnabled`, and no code reads the field.
 - **Error tag.** `recallFromArchive` throws errors with the name `FileNotFoundError`, because the tool layer maps that name to `not_found`.
 
 ### src/remember/active-store.ts

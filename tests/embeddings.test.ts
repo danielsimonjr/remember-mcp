@@ -229,9 +229,7 @@ describe("query over memories in a script without spaces", () => {
       active_db: join(dir, "active.db"),
       archive_dir: join(dir, "archives") + "/",
       archive_threshold_days: 0,
-      archive_min_salience: 1.0,
-      auto_archive_enabled: false,
-    });
+      archive_min_salience: 1.0,    });
   }
 
   // The target is the middle memory. On the first version every memory had the same vector, so the tie went to the

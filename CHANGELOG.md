@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Removed
+
+- **`RememberSystemOptions.auto_archive_enabled` and `RememberSystem.autoArchiveEnabled` are deleted.** The option was stored and never read, so it promised an automatic archive that never ran. Use `ArchivalScheduler` to archive on a timer. A stored config that still carries the key is ignored without an error; a TypeScript object literal that names the key is now a compile error.
+
 ### Fixed
 
 - **`index_file` decodes a file with a known hash again before it answers `already_indexed`.** An earlier version stored a non-UTF-8 file with U+FFFD in place of each invalid byte. A re-index answered `already_indexed` from the hash and never reached the strict decode. Now the record of such a file is dropped, the drop is saved, and the call is refused with `Refusing to index non-UTF-8 file:`. The stored chunk files of the dropped hash stay on disk. A record that no call reaches again stays until its file is indexed again.
