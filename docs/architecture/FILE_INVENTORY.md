@@ -53,7 +53,7 @@ This report lists each source file that the map census finds, with a disposition
 | `src/remember/index.ts` | remember-mcp | src | build-entry | 11 |
 | `src/remember/scheduler.ts` | remember-mcp | src | reachable | 107 |
 | `src/remember/sectors.ts` | remember-mcp | src | reachable | 104 |
-| `src/remember/system.ts` | remember-mcp | src | reachable | 560 |
+| `src/remember/system.ts` | remember-mcp | src | reachable | 555 |
 | `src/remember/types.ts` | remember-mcp | src | reachable | 78 |
 | `src/server.ts` | remember-mcp | src | build-entry | 59 |
 | `src/tools.ts` | remember-mcp | src | reachable | 588 |

@@ -4,7 +4,7 @@
 
 # remember-mcp - Dependency Graph
 
-**Version**: 2.1.0
+**Version**: 3.0.0
 
 This document provides a comprehensive dependency graph of all files, components, imports, functions, and variables in the codebase.
 
@@ -266,7 +266,7 @@ The codebase is organized into the following modules:
 | Module | Import |
 |--------|--------|
 | `crypto` | `createHash` |
-| `fs` | `existsSync, readdirSync, statSync, unlinkSync` |
+| `fs` | `existsSync, readdirSync, statSync` |
 | `path` | `basename, extname, join` |
 
 **Internal Dependencies:**
@@ -274,7 +274,7 @@ The codebase is organized into the following modules:
 |------|---------|------|
 | `./active-store.ts` | `ActiveStore, ownerWhere, OwnerScope` | Import |
 | `./ensure-dir.ts` | `ensureDir` | Import |
-| `./archive.ts` | `encodeChunks, searchSidecar, sidecarChunkCount` | Import |
+| `./archive.ts` | `encodeChunks, removeArchiveOutputs, searchSidecar, sidecarChunkCount` | Import |
 | `./types.ts` | `ArchiveIndex, ArchiveInfo, ArchiveStats, HybridMemoryResult, MemoryLocation, SystemStats` | Import |
 
 **Exports:**
@@ -392,7 +392,7 @@ graph TD
 |----------|-------|
 | Total Source Files | 30 |
 | Subsystems | 3 |
-| Total Lines of Code | 6244 |
+| Total Lines of Code | 6239 |
 | Total Exports | 65 |
 | Total Re-exports | 9 |
 | Total Classes | 4 |
@@ -408,4 +408,4 @@ graph TD
 
 ---
 
-*Version*: 2.1.0
+*Version*: 3.0.0
