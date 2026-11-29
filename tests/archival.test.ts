@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RememberSystem } from "../src/remember/system.ts";
@@ -73,6 +73,20 @@ describe("archival", () => {
     s.close();
   }, 120_000);
 
+  test("an archive key is the owner of each memory, not the caller's user_id", async () => {
+    const s = system(tmp());
+    await s.addMemory({ content: "alice keeps the pager rota", user_id: "alice" });
+    await s.addMemory({ content: "an unowned note about lunch" });
+    const result = await s.archiveOldMemories({ age_days: 0, min_salience: 1.0 });
+    expect(result.archived_count).toBe(2);
+    expect(Object.keys(s.archiveIndex).sort()).toEqual(["alice", "default"]);
+    const hits = await s.query({ query: "pager rota", user_id: "alice" });
+    expect(hits.some((h) => h.content.includes("pager rota"))).toBe(true);
+    const unowned = await s.query({ query: "pager rota" });
+    expect(unowned.some((h) => h.content.includes("pager rota"))).toBe(false);
+    s.close();
+  }, 120_000);
+
   test("a stored config that still carries auto_archive_enabled is ignored without an error", () => {
     const d = tmp();
     const legacy = {
@@ -103,4 +117,65 @@ describe("archival", () => {
     expect(result.archived_count).toBe(1);
     s.close();
   }, 120_000);
+
+  test("an owner key with path parts stays inside archive_dir and survives a restart", async () => {
+    const d = tmp();
+    const owners = ["x/../../ESC", "../x", "a/b", "Alice", "alice", "a_1", "CON"];
+    const s = system(d);
+    for (const o of owners) await s.addMemory({ content: `note of owner ${o} about the pager rota`, user_id: o });
+    const result = await s.archiveOldMemories({ age_days: 0, min_salience: 1.0 });
+    expect(result.archived_count).toBe(owners.length);
+    s.close();
+    // Nothing was written next to archive_dir or above it.
+    expect(readdirSync(d).filter((n) => !n.startsWith("active.db")).sort()).toEqual(["archives"]);
+    expect(existsSync(join(d, "..", "ESC"))).toBe(false);
+    const files = readdirSync(join(d, "archives"));
+    expect(files.length).toBe(owners.length * 2);
+    for (const f of files) expect(statSync(join(d, "archives", f)).isFile()).toBe(true);
+
+    const again = system(d);
+    expect(Object.keys(again.archiveIndex).sort()).toEqual([...owners].sort());
+    for (const o of owners) {
+      const hits = await again.query({ query: "pager rota", user_id: o });
+      expect(hits.filter((h) => h.archived_at != null).map((h) => h.content)).toEqual([
+        `note of owner ${o} about the pager rota`,
+      ]);
+    }
+    again.close();
+  }, 240_000);
+
+  test("a failed delete leaves no archive behind, and a retry archives each memory once", async () => {
+    const d = tmp();
+    const s = system(d);
+    await s.addMemory({ content: "alice keeps the pager rota", user_id: "alice" });
+    await s.addMemory({ content: "bob keeps the pager rota too", user_id: "bob" });
+    const store = (s as unknown as { active: { deleteByIds: (ids: string[]) => number } }).active;
+    const real = store.deleteByIds.bind(store);
+    let calls = 0;
+    store.deleteByIds = (ids: string[]) => {
+      calls += 1;
+      if (calls === 2) throw new Error("disk I/O error");
+      return real(ids);
+    };
+    const first = await s.archiveOldMemories({ age_days: 0, min_salience: 1.0 });
+    expect(first.archived_count).toBe(1);
+    expect(first.failed_owners).toBe(1);
+    expect(Object.keys(s.archiveIndex).length).toBe(1);
+    expect(readdirSync(join(d, "archives")).length).toBe(2);
+
+    const retry = await s.archiveOldMemories({ age_days: 0, min_salience: 1.0 });
+    expect(retry.archived_count).toBe(1);
+    expect(retry.failed_owners).toBe(0);
+    for (const owner of ["alice", "bob"]) {
+      const hits = await s.query({ query: "pager rota", user_id: owner });
+      expect(hits.filter((h) => h.content.includes("pager rota")).length).toBe(1);
+    }
+    s.close();
+    const again = system(d);
+    for (const owner of ["alice", "bob"]) {
+      const hits = await again.query({ query: "pager rota", user_id: owner });
+      expect(hits.filter((h) => h.content.includes("pager rota")).length).toBe(1);
+    }
+    again.close();
+  }, 240_000);
 });

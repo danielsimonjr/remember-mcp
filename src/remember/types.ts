@@ -40,6 +40,8 @@ export interface ArchiveStats {
   active_remaining: number;
   archive_size_bytes: number;
   compression_ratio: number;
+  /** The number of owners whose memories stay active because their archive failed (encode, file name or delete). */
+  failed_owners: number;
 }
 
 /**

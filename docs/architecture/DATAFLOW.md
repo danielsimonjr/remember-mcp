@@ -80,11 +80,12 @@ An archive that fails to read is logged to standard error and skipped.
 3. `withArchiveLock()` waits for an earlier pass.
 4. Under `withWriteLock()`, `ActiveStore.selectEligible()` returns the rows that are old enough and whose decayed salience is below the minimum.
 5. When no row is eligible, the method returns zero counts.
-6. The method picks a second with `_nextArchiveTimestamp()`. It names the files `user_<key>_<unix seconds>.mp4` and `.json` in the archive folder.
-7. `encodeChunks()` runs outside the write lock. The function writes the sidecar, writes the QR frames, runs `ffmpeg`, and measures the video.
-8. When step 7 throws, the method logs the error to standard error and returns zero counts. The rows stay in active storage, and `encodeChunks()` has removed its output files.
-9. Under `withWriteLock()`, `_commitArchive()` adds the archive to the index, calls `ActiveStore.deleteByIds()`, and measures the video.
-10. The method returns the number of archived memories, the number of remaining memories, the video size and the compression ratio.
+6. The method groups the rows by the archive key of the owner of each row. A row with no owner has the key `default`. Steps 7 to 10 run once for each group.
+7. The method picks a second with `_nextArchiveTimestamp()`. It names the files `user_<key>_<unix seconds>.mp4` and `.json` in the archive folder.
+8. `encodeChunks()` runs outside the write lock. The function writes the sidecar, writes the QR frames, runs `ffmpeg`, and measures the video.
+9. When step 8 throws, the method logs the error to standard error and skips the group. The rows of the group stay in active storage, and `encodeChunks()` has removed its output files.
+10. Under `withWriteLock()`, `_commitArchive()` adds the archive to the index under the key of the group, calls `ActiveStore.deleteByIds()`, and returns the video size.
+11. The method returns the total number of archived memories, the number of remaining memories, the total video size and the compression ratio.
 
 Limits of this path:
 

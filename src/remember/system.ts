@@ -9,6 +9,7 @@ import { ActiveStore } from "./active-store.ts";
 import { ensureDir } from "./ensure-dir.ts";
 import {
   encodeChunks,
+  removeArchiveOutputs,
   searchSidecar,
   sidecarChunkCount,
 } from "./archive.ts";
@@ -70,6 +71,32 @@ export class RememberSystem {
     return userId || "default";
   }
 
+  /**
+   * Encode an archive key into the file-name part of an archive.
+   * Each character outside `a-z`, `0-9` and `-` becomes `%XX` per UTF-8 byte, with upper-case hex digits.
+   * The result has no path separator, no dot and no underscore, so it cannot leave the archive folder.
+   * Two keys that differ only in case get names that differ in more than case, so a case-insensitive file system keeps them apart.
+   * Throws when the encoded key is longer than 200 characters.
+   */
+  static encodeArchiveKey(key: string): string {
+    let out = "";
+    for (const byte of Buffer.from(key, "utf8")) {
+      const c = String.fromCharCode(byte);
+      out += /[a-z0-9-]/.test(c) ? c : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+    }
+    if (out.length > 200) throw new Error(`archive key is too long for a file name (${out.length} > 200 encoded characters)`);
+    return out;
+  }
+
+  /** Decode the file-name part of an archive into its key. Returns null when the part is not a valid encoding. */
+  static decodeArchiveKey(part: string): string | null {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return null;
+    }
+  }
+
   private async withWriteLock<T>(fn: () => Promise<T> | T): Promise<T> {
     let release!: () => void;
     const gate = new Promise<void>((r) => {
@@ -109,7 +136,8 @@ export class RememberSystem {
       const rest = stem.slice("user_".length);
       const lastUnderscore = rest.lastIndexOf("_");
       if (lastUnderscore <= 0) continue;
-      const userId = rest.slice(0, lastUnderscore);
+      const userId = RememberSystem.decodeArchiveKey(rest.slice(0, lastUnderscore));
+      if (userId === null) continue;
       const timestamp = rest.slice(lastUnderscore + 1);
       if (!/^\d+$/.test(timestamp)) continue;
 
@@ -271,39 +299,75 @@ export class RememberSystem {
           active_remaining: this.active.count(opts.user_id),
           archive_size_bytes: 0,
           compression_ratio: 1,
+          failed_owners: 0,
         };
       }
 
-      const key = RememberSystem.archiveKey(opts.user_id);
-      const timestamp = this._nextArchiveTimestamp(key);
-      const archiveFilename = `user_${key}_${timestamp}`;
-      const videoPath = join(this.archiveDir, `${archiveFilename}.mp4`);
-      const indexPath = join(this.archiveDir, `${archiveFilename}.json`);
-      const memoryIds = eligible.map((m) => m.id);
-      const contents = eligible.map((m) => m.content);
-
-      try {
-        await encodeChunks(contents, videoPath, indexPath);
-      } catch (err) {
-        console.error(`Memvid encoding failed for ${videoPath}:`, err);
-        return {
-          archived_count: 0,
-          active_remaining: this.active.count(opts.user_id),
-          archive_size_bytes: 0,
-          compression_ratio: 1,
-        };
+      // The archive key is the owner of each memory, never the caller's user_id.
+      // One pass writes one archive per owner.
+      const byOwner = new Map<string, Array<{ id: string; content: string }>>();
+      for (const m of eligible) {
+        const key = RememberSystem.archiveKey(m.user_id);
+        const group = byOwner.get(key);
+        if (group) group.push(m);
+        else byOwner.set(key, [m]);
       }
 
-      return this.withWriteLock(() =>
-        this._commitArchive({
-          user_id: opts.user_id,
-          timestamp,
-          videoPath,
-          indexPath,
-          memoryIds,
-          originalSize: contents.reduce((n, c) => n + Buffer.byteLength(c, "utf8"), 0),
-        }),
-      );
+      let archivedCount = 0;
+      let archiveSize = 0;
+      let originalSize = 0;
+      let failedOwners = 0;
+      for (const [key, group] of byOwner) {
+        let fileKey: string;
+        try {
+          fileKey = RememberSystem.encodeArchiveKey(key);
+        } catch (err) {
+          console.error(`Archive skipped for one owner:`, err);
+          failedOwners += 1;
+          continue;
+        }
+        const timestamp = this._nextArchiveTimestamp(key, fileKey);
+        const archiveFilename = `user_${fileKey}_${timestamp}`;
+        const videoPath = join(this.archiveDir, `${archiveFilename}.mp4`);
+        const indexPath = join(this.archiveDir, `${archiveFilename}.json`);
+        const contents = group.map((m) => m.content);
+
+        try {
+          await encodeChunks(contents, videoPath, indexPath);
+        } catch (err) {
+          console.error(`Memvid encoding failed for ${videoPath}:`, err);
+          failedOwners += 1;
+          continue;
+        }
+
+        let size: number;
+        try {
+          size = await this.withWriteLock(() =>
+            this._commitArchive({
+              key,
+              timestamp,
+              videoPath,
+              indexPath,
+              memoryIds: group.map((m) => m.id),
+            }),
+          );
+        } catch (err) {
+          console.error(`Archive commit failed for ${videoPath}:`, err);
+          failedOwners += 1;
+          continue;
+        }
+        archivedCount += group.length;
+        archiveSize += size;
+        originalSize += contents.reduce((n, c) => n + Buffer.byteLength(c, "utf8"), 0);
+      }
+
+      return {
+        archived_count: archivedCount,
+        active_remaining: this.active.count(opts.user_id),
+        archive_size_bytes: archiveSize,
+        compression_ratio: archiveSize > 0 ? originalSize / archiveSize : 1,
+        failed_owners: failedOwners,
+      };
     });
   }
 
@@ -313,10 +377,10 @@ export class RememberSystem {
    * A second is taken when the index lists it.
    * A second is also taken when a video or a sidecar of that name exists on disk.
    */
-  private _nextArchiveTimestamp(key: string): number {
+  private _nextArchiveTimestamp(key: string, fileKey: string): number {
     const indexed = this.archiveIndex[key] ?? {};
     const taken = (second: number): boolean => {
-      const stem = join(this.archiveDir, `user_${key}_${second}`);
+      const stem = join(this.archiveDir, `user_${fileKey}_${second}`);
       return String(second) in indexed || existsSync(`${stem}.mp4`) || existsSync(`${stem}.json`);
     };
     let second = Math.floor(Date.now() / 1000);
@@ -324,15 +388,27 @@ export class RememberSystem {
     return second;
   }
 
+  /**
+   * Delete the memories of one written archive, then record the archive under its owner key.
+   * Returns the video size in bytes.
+   * When the delete throws, the method removes the video and the sidecar, leaves the index unchanged and throws again.
+   * The memories then stay active, and a later pass archives them once.
+   */
   private _commitArchive(opts: {
-    user_id?: string | null;
+    key: string;
     timestamp: number;
     videoPath: string;
     indexPath: string;
     memoryIds: string[];
-    originalSize: number;
-  }): ArchiveStats {
-    const key = RememberSystem.archiveKey(opts.user_id);
+  }): number {
+    try {
+      this.active.deleteByIds(opts.memoryIds);
+    } catch (err) {
+      removeArchiveOutputs(opts.videoPath, opts.indexPath);
+      throw err;
+    }
+
+    const key = opts.key;
     if (!this.archiveIndex[key]) this.archiveIndex[key] = {};
     this.archiveIndex[key]![String(opts.timestamp)] = {
       file: opts.videoPath,
@@ -341,21 +417,11 @@ export class RememberSystem {
       memory_count: opts.memoryIds.length,
     };
 
-    this.active.deleteByIds(opts.memoryIds);
-
-    let archiveSize = 0;
     try {
-      archiveSize = statSync(opts.videoPath).size;
+      return statSync(opts.videoPath).size;
     } catch {
-      archiveSize = 0;
+      return 0;
     }
-
-    return {
-      archived_count: opts.memoryIds.length,
-      active_remaining: this.active.count(opts.user_id),
-      archive_size_bytes: archiveSize,
-      compression_ratio: archiveSize > 0 ? opts.originalSize / archiveSize : 1,
-    };
   }
 
   private _lookupArchive(
