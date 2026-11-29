@@ -192,6 +192,22 @@ describe("memory tools over MCP", () => {
       expect(await call("query_memory", { query: "backup window", user_id: u })).toHaveLength(1);
     });
 
+    test("query_memory takes all_owners and refuses it beside a user_id", async () => {
+      const u = user();
+      await call("add_memory", { content: "The owner-scope probe note for the pager", user_id: u });
+      const unscoped = (await call("query_memory", { query: "owner-scope probe", include_archive: false })) as Obj[];
+      expect(unscoped.some((h) => h.content === "The owner-scope probe note for the pager")).toBe(false);
+      const all = (await call("query_memory", { query: "owner-scope probe", all_owners: true, include_archive: false })) as Obj[];
+      expect(all.some((h) => h.content === "The owner-scope probe note for the pager")).toBe(true);
+      const both = (await call("query_memory", { query: "x", user_id: u, all_owners: true })) as Obj[];
+      expectToolError(both[0], "invalid_argument", "all_owners");
+    });
+
+    test("archive_memories refuses all_owners beside a user_id", async () => {
+      const r = await call("archive_memories", { user_id: user(), all_owners: true });
+      expectToolError(r, "invalid_argument", "all_owners");
+    });
+
     slowTest("archives the memories of one user only", async () => {
       const a = user();
       const b = user();

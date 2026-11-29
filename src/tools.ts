@@ -113,7 +113,14 @@ export const TOOLS: Tool[] = [
       properties: {
         query: { type: "string" },
         k: { type: "integer", minimum: 1, maximum: 100 },
-        user_id: { type: "string" },
+        user_id: {
+          type: "string",
+          description: "Owner to search. Without user_id the query covers the owner \"default\" only.",
+        },
+        all_owners: {
+          type: "boolean",
+          description: "Search every owner. Cannot be combined with user_id.",
+        },
         include_archive: { type: "boolean" },
         sectors: { type: "array", items: { type: "string" } },
       },
@@ -130,7 +137,14 @@ export const TOOLS: Tool[] = [
       properties: {
         age_days: { type: "number" },
         min_salience: { type: "number" },
-        user_id: { type: "string" },
+        user_id: {
+          type: "string",
+          description: "Owner to archive. Without user_id the pass covers the owner \"default\" only.",
+        },
+        all_owners: {
+          type: "boolean",
+          description: "Archive every owner, each under its own key. Cannot be combined with user_id.",
+        },
       },
       additionalProperties: false,
     },
@@ -292,6 +306,7 @@ export const HANDLERS: Record<string, ToolHandler> = {
         query: String(raw.query ?? ""),
         k: asOptionalNumber(raw.k) ?? 10,
         user_id: asOptionalString(raw.user_id),
+        all_owners: asOptionalBool(raw.all_owners, false),
         include_archive: asOptionalBool(raw.include_archive, true),
         sectors: asOptionalStringList(raw.sectors),
       });
@@ -323,6 +338,7 @@ export const HANDLERS: Record<string, ToolHandler> = {
         age_days: asOptionalNumber(raw.age_days),
         min_salience: asOptionalNumber(raw.min_salience),
         user_id: asOptionalString(raw.user_id),
+        all_owners: asOptionalBool(raw.all_owners, false),
       });
       return {
         archived_count: stats.archived_count,

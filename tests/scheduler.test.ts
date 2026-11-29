@@ -9,11 +9,11 @@ import { sendJsonRpc, spawnServer } from "./mcp-stdio.ts";
 
 /** A memory system that counts the archive passes and returns a fixed number of archived memories. */
 function stubSystem(archived: number, fail = false) {
-  const calls: Array<{ age_days: number; min_salience: number }> = [];
+  const calls: Array<{ age_days: number; min_salience: number; all_owners?: boolean }> = [];
   const system = {
     archiveThresholdDays: 60,
     archiveMinSalience: 0.2,
-    async archiveOldMemories(options: { age_days: number; min_salience: number }) {
+    async archiveOldMemories(options: { age_days: number; min_salience: number; all_owners?: boolean }) {
       calls.push(options);
       if (fail) throw new Error("archive failed");
       return { archived_count: archived };
@@ -43,7 +43,8 @@ describe("ArchivalScheduler.runNow", () => {
     const ran = await scheduler.runNow();
 
     expect(ran).toBe(true);
-    expect(calls).toEqual([{ age_days: 60, min_salience: 0.2 }]);
+    // The timed pass sweeps every owner, so it states all_owners explicitly.
+    expect(calls).toEqual([{ age_days: 60, min_salience: 0.2, all_owners: true }]);
     expect(scheduler.last_run).not.toBeNull();
     expect(scheduler.total_archived).toBe(3);
     expect(scheduler.last_error).toBeNull();

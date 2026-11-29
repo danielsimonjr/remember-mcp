@@ -4,7 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Fixed
+### Changed (behaviour change)
+
+- **No `user_id` now means the owner `default` only, in both `archive_memories` and `query_memory`.** Before, `archive_memories` without `user_id` archived every owner's memories, and `query_memory` without `user_id` searched every owner's active memories but only the `default` archives. Now both cover the owner `default` only: memories with no owner, an empty owner or the owner `"default"`. The cross-owner pass is the new explicit boolean `all_owners: true` on both tools (and on `RememberSystem.query` / `archiveOldMemories`). `all_owners: true` with a `user_id` is an `invalid_argument` error. `ArchivalScheduler` passes `all_owners: true`, so the timed pass still covers every owner. `ActiveStore.count` now takes an `OwnerScope` object instead of a `user_id` string. A caller that relied on the old cross-owner default must add `all_owners: true`. The minor version moves to 2.1.0.
 
 - **An archive key is always the owner of the memory.** `archive_memories` without `user_id` stored the memories of every owner in one archive under the key `default`, so a query with `user_id` `alice` could not find an archived memory of alice. A pass now writes one archive for each owner, under that owner's key. A memory with no owner still goes to `default`. When the encoder fails for one owner, the pass keeps the memories of that owner active and continues with the next owner. Archives written before this fix stay under `default`; a separate migration re-keys them.
 

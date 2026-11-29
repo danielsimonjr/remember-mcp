@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
-import { ActiveStore } from "./active-store.ts";
+import { ActiveStore, ownerWhere } from "./active-store.ts";
 import { ensureDir } from "./ensure-dir.ts";
 import {
   encodeChunks,
@@ -169,6 +169,7 @@ export class RememberSystem {
     query: string;
     k?: number;
     user_id?: string | null;
+    all_owners?: boolean;
     include_archive?: boolean;
     sectors?: string[] | null;
   }): Promise<HybridMemoryResult[]> {
@@ -177,12 +178,14 @@ export class RememberSystem {
     }
     const k = RememberSystem.validateK(opts.k ?? 10);
     const includeArchive = opts.include_archive !== false;
+    ownerWhere(opts); // throws for all_owners with a user_id
 
     const results: HybridMemoryResult[] = [];
     const active = this.active.query({
       query: opts.query,
       k,
       user_id: opts.user_id,
+      all_owners: opts.all_owners,
       sectors: opts.sectors,
     });
 
@@ -199,10 +202,15 @@ export class RememberSystem {
       });
     }
 
-    if (includeArchive && RememberSystem.archiveKey(opts.user_id) in this.archiveIndex) {
-      results.push(
-        ...(await this._queryArchives(opts.query, opts.user_id, k)),
-      );
+    if (includeArchive) {
+      const keys = opts.all_owners
+        ? Object.keys(this.archiveIndex)
+        : [RememberSystem.archiveKey(opts.user_id)];
+      for (const key of keys) {
+        if (key in this.archiveIndex) {
+          results.push(...(await this._queryArchives(opts.query, key, k)));
+        }
+      }
     }
 
     results.sort((a, b) => b.score - a.score);
@@ -211,10 +219,10 @@ export class RememberSystem {
 
   private async _queryArchives(
     query: string,
-    userId: string | null | undefined,
+    key: string,
     k: number,
   ): Promise<HybridMemoryResult[]> {
-    const userArchives = this.archiveIndex[RememberSystem.archiveKey(userId)] ?? {};
+    const userArchives = this.archiveIndex[key] ?? {};
     const results: HybridMemoryResult[] = [];
 
     for (const [timestamp, info] of Object.entries(userArchives)) {
@@ -245,7 +253,10 @@ export class RememberSystem {
     age_days?: number | null;
     min_salience?: number | null;
     user_id?: string | null;
+    all_owners?: boolean;
   } = {}): Promise<ArchiveStats> {
+    const scope = { user_id: opts.user_id, all_owners: opts.all_owners };
+    ownerWhere(scope); // throws for all_owners with a user_id
     let ageDays =
       opts.age_days === null || opts.age_days === undefined
         ? this.archiveThresholdDays
@@ -262,7 +273,7 @@ export class RememberSystem {
     return this.withArchiveLock(async () => {
       const eligible = await this.withWriteLock(() =>
         this.active.selectEligible({
-          user_id: opts.user_id,
+          ...scope,
           age_threshold_ms: ageThresholdMs,
           min_salience: minSalience,
         }),
@@ -271,7 +282,7 @@ export class RememberSystem {
       if (eligible.length === 0) {
         return {
           archived_count: 0,
-          active_remaining: this.active.count(opts.user_id),
+          active_remaining: this.active.count(scope),
           archive_size_bytes: 0,
           compression_ratio: 1,
         };
@@ -320,7 +331,7 @@ export class RememberSystem {
 
       return {
         archived_count: archivedCount,
-        active_remaining: this.active.count(opts.user_id),
+        active_remaining: this.active.count(scope),
         archive_size_bytes: archiveSize,
         compression_ratio: archiveSize > 0 ? originalSize / archiveSize : 1,
       };

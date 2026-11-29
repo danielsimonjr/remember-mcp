@@ -114,6 +114,12 @@ Behavior notes:
 ### src/remember/active-store.ts
 
 ```typescript
+export interface OwnerScope {
+  user_id?: string | null;
+  all_owners?: boolean;
+}
+export function ownerWhere(scope: OwnerScope): { sql: string; params: string[] };
+
 export interface ActiveMemoryRow {
   id: string;
   content: string;
@@ -153,15 +159,17 @@ export class ActiveStore {
     query: string;
     k: number;
     user_id?: string | null;
+    all_owners?: boolean;
     sectors?: string[] | null;
   }): ActiveMemoryRow[];
   selectEligible(opts: {
     user_id?: string | null;
+    all_owners?: boolean;
     age_threshold_ms: number;
     min_salience: number;
   }): Array<{ id: string; content: string; user_id: string | null }>;
   deleteByIds(ids: string[]): number;
-  count(user_id?: string | null): number;
+  count(scope?: OwnerScope): number;
   countAndAvgSalience(user_id?: string | null): { count: number; avg: number };
   close(): void;
 }
@@ -175,7 +183,7 @@ Behavior notes:
 - **Initial salience.** A new memory has salience 0.85. The value is below 1.0 on purpose. A `min_salience` of 1.0 then selects fresh memories, because the rule is that salience is below the minimum.
 - **Decay.** Salience halves every 30 days since `last_seen_at`. The code computes the decay when it reads a row. The stored value does not change until a query reinforces the row.
 - **Ranking.** A score is `0.85 × similarity + 0.15 × decayed salience`. The similarity uses `currentVector` on the stored vector of the row. The query reads every row of the owner and computes the score in memory. The cost grows in a straight line with the number of memories.
-- **Owner filter.** A false `user_id`, including an empty string, selects the rows of every owner.
+- **Owner filter.** `ownerWhere(scope)` builds the owner condition of `query`, `selectEligible` and `count`. A `user_id` selects that owner. No `user_id`, an empty string or `"default"` selects the owner `default`: rows with a null, empty or `"default"` owner. `all_owners: true` selects every row, and throws when a `user_id` is also given. `countAndAvgSalience` keeps its old rule: a false `user_id` selects every row.
 - **Reinforcement.** For each returned row, the query sets `last_seen_at` to now and adds 0.05 to the stored salience, with a maximum of 1.0. The update runs in one transaction.
 - **Eligibility.** `selectEligible` keeps rows with `created_at` at or before the threshold and a decayed salience below the minimum. The method sorts the rows by salience, lowest first, and then by age.
 - **Delete count.** `deleteByIds` returns the length of the list that the caller gave. The value is not the number of rows that the database removed.
@@ -265,7 +273,7 @@ The full signature is in [API.md](API.md#library-archivalscheduler).
 
 Behavior notes:
 
-- `start` sets `enabled` and `running`, and schedules a pass with a delay of 0. The pass runs `archiveOldMemories` with the threshold and the minimum salience of the memory system, for every owner.
+- `start` sets `enabled` and `running`, and schedules a pass with a delay of 0. The pass runs `archiveOldMemories` with the threshold and the minimum salience of the memory system and `all_owners: true`, so the pass covers every owner.
 - After a successful pass, the scheduler waits `interval` seconds. After an error, the scheduler stores the message in `last_error` and waits 60 seconds.
 - `stop` clears the timer and sets `running` to false. The `enabled` flag keeps its value.
 - `runNow` returns false while `enabled` is false. Otherwise `runNow` calls `_runArchival()` and returns true. The timer calls `_runArchival()` too.
@@ -376,5 +384,5 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 | Claim | Value | Source |
 |---|---|---|
 | totalSourceFiles | 30 | repo-tools map (whole repository) |
-| totalExports | 63 | repo-tools map (whole repository) |
+| totalExports | 65 | repo-tools map (whole repository) |
 | runtimeCircularDeps | 0 | repo-tools map (whole repository) |

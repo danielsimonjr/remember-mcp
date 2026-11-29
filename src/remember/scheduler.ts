@@ -68,6 +68,7 @@ export class ArchivalScheduler {
       const stats = await this.system.archiveOldMemories({
         age_days: this.system.archiveThresholdDays,
         min_salience: this.system.archiveMinSalience,
+        all_owners: true,
       });
       this.last_run = Date.now();
       this.total_archived += stats.archived_count;

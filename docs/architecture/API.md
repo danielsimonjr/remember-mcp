@@ -69,7 +69,8 @@ Search active memory, and the archives of the same user key, with one ranking.
 |---|---|---|---|
 | `query` | string | yes | Not empty after trimming. |
 | `k` | integer | no | From 1 to 100. The default is 10. |
-| `user_id` | string | no | Limits active memories to this owner, and selects this owner's archives. |
+| `user_id` | string | no | Limits active memories to this owner, and selects this owner's archives. Without it, the query covers the owner `default` only. |
+| `all_owners` | boolean | no | The default is false. When true, the query covers the active memories and the archives of every owner. A `user_id` with `all_owners: true` is an error. |
 | `include_archive` | boolean | no | The default is true. |
 | `sectors` | string list | no | Keeps active memories that have at least one listed sector. The match ignores case. |
 
@@ -77,12 +78,13 @@ Result: a list of at most `k` objects, sorted by `score`, highest first. Each ob
 
 Behavior notes:
 
-- Without `user_id`, the active search covers the memories of every owner. The archive search covers only the archives of the key `default`.
+- Without `user_id`, the active search and the archive search cover the owner `default` only. The owner `default` holds the memories with no owner, an empty owner or the owner `"default"`.
+- With `all_owners: true`, the active search covers every owner, and the archive search covers the archives of every key.
 - The `sectors` filter applies to active memories only. An archive hit passes the filter.
 - An archive hit has the sector `semantic`, salience 0, and a score that is 0.8 times the cosine similarity. Its `id` is `archive_<timestamp>_<16 hex digits>`, where the digits are a SHA-256 digest of the chunk text.
 - The tool raises the salience of each returned active memory by 0.05 (maximum 1.0) and sets its last-seen time to now. The tool annotation says `readOnlyHint: true`, and the annotation does not show these writes.
 
-Errors: a list of one `invalid_argument` object for an empty query or a bad `k`.
+Errors: a list of one `invalid_argument` object for an empty query, a bad `k`, or `all_owners: true` with a `user_id`.
 
 ### archive_memories
 
@@ -92,7 +94,8 @@ Move old, low-salience memories into a new archive video. The tool carries the a
 |---|---|---|---|
 | `age_days` | number | no | The server truncates the value to an integer. The default is 60. The value 0 is valid. A negative value is an error. |
 | `min_salience` | number | no | The default is 0.2. |
-| `user_id` | string | no | Limits the pass to one owner. |
+| `user_id` | string | no | Limits the pass to one owner. Without it, the pass covers the owner `default` only. |
+| `all_owners` | boolean | no | The default is false. When true, the pass covers every owner. A `user_id` with `all_owners: true` is an error. |
 
 A memory is eligible when both rules hold: the memory is at least `age_days` old, and its decayed salience is below `min_salience`. A new memory has salience 0.85, so `min_salience` of 1.0 selects every memory that is old enough.
 
@@ -100,13 +103,13 @@ Result: `archived_count`, `active_remaining`, `archive_size_bytes` and `compress
 
 Behavior notes:
 
-- Without `user_id`, the pass selects the memories of every owner.
+- Without `user_id`, the pass selects the memories of the owner `default` only. With `all_owners: true`, the pass selects the memories of every owner.
 - The archive key is the owner of each memory, never the `user_id` of the call. A pass writes one archive for each owner that has eligible memories. A memory with no owner goes to the key `default`.
 - When the encoder fails for one owner, the memories of that owner stay in active storage. The pass continues with the next owner.
 - The archive files are `user_<key>_<unix seconds>.mp4` and `user_<key>_<unix seconds>.json` in the archive directory.
 - A pass uses the first second that the index and the archive directory do not use for the key. Two passes of one `RememberSystem` in the same second write different files.
 
-Errors: `invalid_argument` for a negative `age_days`.
+Errors: `invalid_argument` for a negative `age_days`, or for `all_owners: true` with a `user_id`.
 
 ### recall_memory
 
@@ -146,7 +149,7 @@ Result: an object with these fields.
 
 ## Scheduler tools
 
-The scheduler runs `archiveOldMemories` with the system threshold (60 days) and the system minimum salience (0.2), for every owner. The interval is 86,400 seconds.
+The scheduler runs `archiveOldMemories` with the system threshold (60 days) and the system minimum salience (0.2), with `all_owners: true`, so a pass covers every owner. The interval is 86,400 seconds.
 
 ### scheduler_status
 
@@ -283,6 +286,7 @@ export class RememberSystem {
     query: string;
     k?: number;
     user_id?: string | null;
+    all_owners?: boolean;
     include_archive?: boolean;
     sectors?: string[] | null;
   }): Promise<HybridMemoryResult[]>;
@@ -290,6 +294,7 @@ export class RememberSystem {
     age_days?: number | null;
     min_salience?: number | null;
     user_id?: string | null;
+    all_owners?: boolean;
   }): Promise<ArchiveStats>;
   recallFromArchive(opts: {
     archive_file: string;
@@ -455,5 +460,5 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 
 | Claim | Value | Source |
 |---|---|---|
-| totalExports | 63 | repo-tools map (whole repository) |
+| totalExports | 65 | repo-tools map (whole repository) |
 | totalSourceFiles | 30 | repo-tools map (whole repository) |
