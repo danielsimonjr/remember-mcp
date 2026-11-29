@@ -69,7 +69,8 @@ Search active memory, and the archives of the same user key, with one ranking.
 |---|---|---|---|
 | `query` | string | yes | Not empty after trimming. |
 | `k` | integer | no | From 1 to 100. The default is 10. |
-| `user_id` | string | no | Limits active memories to this owner, and selects this owner's archives. |
+| `user_id` | string | no | Limits active memories to this owner, and selects this owner's archives. Without it, the query covers the owner `default` only. |
+| `all_owners` | boolean | no | The default is false. When true, the query covers the active memories and the archives of every owner. A `user_id` with `all_owners: true` is an error. |
 | `include_archive` | boolean | no | The default is true. |
 | `sectors` | string list | no | Keeps active memories that have at least one listed sector. The match ignores case. |
 
@@ -77,12 +78,13 @@ Result: a list of at most `k` objects, sorted by `score`, highest first. Each ob
 
 Behavior notes:
 
-- Without `user_id`, the active search covers the memories of every owner. The archive search covers only the archives of the key `default`.
+- Without `user_id`, the active search and the archive search cover the owner `default` only. The owner `default` holds the memories with no owner, an empty owner or the owner `"default"`.
+- With `all_owners: true`, the active search covers every owner, and the archive search covers the archives of every key.
 - The `sectors` filter applies to active memories only. An archive hit passes the filter.
 - An archive hit has the sector `semantic`, salience 0, and a score that is 0.8 times the cosine similarity. Its `id` is `archive_<timestamp>_<16 hex digits>`, where the digits are a SHA-256 digest of the chunk text.
 - The tool raises the salience of each returned active memory by 0.05 (maximum 1.0) and sets its last-seen time to now. Because of these writes, the tool carries no `readOnlyHint` annotation. Its annotations hold only `destructiveHint: false`.
 
-Errors: a list of one `invalid_argument` object for an empty query or a bad `k`.
+Errors: a list of one `invalid_argument` object for an empty query, a bad `k`, or `all_owners: true` with a `user_id`.
 
 ### archive_memories
 
@@ -92,7 +94,8 @@ Move old, low-salience memories into a new archive video. The tool carries the a
 |---|---|---|---|
 | `age_days` | number | no | The server truncates the value to an integer. The default is 60. The value 0 is valid. A negative value is an error. |
 | `min_salience` | number | no | The default is 0.2. |
-| `user_id` | string | no | Limits the pass to one owner. |
+| `user_id` | string | no | Limits the pass to one owner. Without it, the pass covers the owner `default` only. |
+| `all_owners` | boolean | no | The default is false. When true, the pass covers every owner. A `user_id` with `all_owners: true` is an error. |
 
 A memory is eligible when both rules hold: the memory is at least `age_days` old, and its decayed salience is below `min_salience`. A new memory has salience 0.85, so `min_salience` of 1.0 selects every memory that is old enough.
 
@@ -100,14 +103,14 @@ Result: `archived_count`, `active_remaining`, `archive_size_bytes`, `compression
 
 Behavior notes:
 
-- Without `user_id`, the pass selects the memories of every owner.
+- Without `user_id`, the pass selects the memories of the owner `default` only. With `all_owners: true`, the pass selects the memories of every owner.
 - The archive key is the owner of each memory, never the `user_id` of the call. A pass writes one archive for each owner that has eligible memories. A memory with no owner goes to the key `default`.
 - When the archive of one owner fails, the memories of that owner stay in active storage. The pass continues with the next owner. A failure is an encoder error, a key that is too long for a file name, or an error of the delete from active storage.
 - The pass deletes the memories from active storage before it adds the archive to the index. When the delete fails, the pass removes the video and the sidecar of that owner. A later pass then archives each memory once.
 - The archive files are `user_<encoded key>_<unix seconds>.mp4` and `user_<encoded key>_<unix seconds>.json` in the archive directory. The encoded key keeps `a-z`, `0-9` and `-`, and writes each other byte of the UTF-8 key as `%XX` with upper-case hex digits. The encoded key has no path separator, so every archive stays in the archive directory. `RememberSystem.encodeArchiveKey` and `RememberSystem.decodeArchiveKey` convert between the two forms. An encoded key longer than 200 characters fails for that owner.
 - A pass uses the first second that the index and the archive directory do not use for the key. Two passes of one `RememberSystem` in the same second write different files.
 
-Errors: `invalid_argument` for a negative `age_days`.
+Errors: `invalid_argument` for a negative `age_days`, or for `all_owners: true` with a `user_id`.
 
 ### recall_memory
 
@@ -117,7 +120,7 @@ Add content to active storage and record the archive that the content came from.
 |---|---|---|---|
 | `archive_file` | string | yes | The video path, the video file name, or the file name without its extension. |
 | `content` | string | yes | The text to store. The same limits as `add_memory` apply. |
-| `user_id` | string | no | Searches only the archives of this key. Without it, the tool searches the archives of every key. |
+| `user_id` | string | no | Searches only the archives of this key, and stores the recalled memory under this owner. Without it, the tool searches the archives of the owner `default` only. |
 
 Result: the same object as `add_memory`. The stored row also has the metadata `recalled_from`, which holds the video path.
 
@@ -129,7 +132,8 @@ Return statistics for active storage and the archives.
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
-| `user_id` | string | no | Limits the counts to one owner. |
+| `user_id` | string | no | Limits the counts to one owner. Without it, the counts cover the owner `default` only: rows with no owner, an empty owner or the owner `"default"`. |
+| `all_owners` | boolean | no | Counts every owner. Cannot be combined with `user_id`. A value that is not a boolean is refused. |
 
 Result: an object with these fields.
 
@@ -145,9 +149,11 @@ Result: an object with these fields.
 | `compression_ratio` | `total_size` divided by `active_db_size`. The value is 1 when the database file is absent. |
 | `avg_salience` | The mean of the decayed salience of the active memories. |
 
+Errors: `invalid_argument` for `all_owners: true` with a `user_id`. The input schema refuses an `all_owners` that is not a boolean.
+
 ## Scheduler tools
 
-The scheduler runs `archiveOldMemories` with the system threshold (60 days) and the system minimum salience (0.2), for every owner. The interval is 86,400 seconds.
+The scheduler runs `archiveOldMemories` with the system threshold (60 days) and the system minimum salience (0.2), with `all_owners: true`, so a pass covers every owner. The interval is 86,400 seconds.
 
 ### scheduler_status
 
@@ -283,6 +289,7 @@ export class RememberSystem {
     query: string;
     k?: number;
     user_id?: string | null;
+    all_owners?: boolean;
     include_archive?: boolean;
     sectors?: string[] | null;
   }): Promise<HybridMemoryResult[]>;
@@ -290,13 +297,14 @@ export class RememberSystem {
     age_days?: number | null;
     min_salience?: number | null;
     user_id?: string | null;
+    all_owners?: boolean;
   }): Promise<ArchiveStats>;
   recallFromArchive(opts: {
     archive_file: string;
     content: string;
     user_id?: string | null;
   }): Promise<Record<string, unknown>>;
-  getStats(userId?: string | null): Promise<SystemStats>;
+  getStats(scope?: OwnerScope | string | null): Promise<SystemStats>;
   close(): void;
 }
 
@@ -454,5 +462,5 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 
 | Claim | Value | Source |
 |---|---|---|
-| totalExports | 63 | repo-tools map (whole repository) |
+| totalExports | 65 | repo-tools map (whole repository) |
 | totalSourceFiles | 30 | repo-tools map (whole repository) |

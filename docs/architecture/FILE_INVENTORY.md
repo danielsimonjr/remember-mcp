@@ -45,20 +45,20 @@ This report lists each source file that the map census finds, with a disposition
 | --- | --- | --- | --- | --: |
 | `src/example.ts` | remember-mcp | src | orphan | 97 |
 | `src/index.ts` | remember-mcp | src | build-entry | 38 |
-| `src/remember/active-store.ts` | remember-mcp | src | reachable | 322 |
+| `src/remember/active-store.ts` | remember-mcp | src | reachable | 339 |
 | `src/remember/archive.ts` | remember-mcp | src | reachable | 235 |
 | `src/remember/embeddings.ts` | remember-mcp | src | reachable | 147 |
 | `src/remember/ensure-dir.ts` | remember-mcp | src | reachable | 29 |
 | `src/remember/file-indexer.ts` | remember-mcp | src | reachable | 671 |
 | `src/remember/index.ts` | remember-mcp | src | build-entry | 11 |
-| `src/remember/scheduler.ts` | remember-mcp | src | reachable | 106 |
+| `src/remember/scheduler.ts` | remember-mcp | src | reachable | 107 |
 | `src/remember/sectors.ts` | remember-mcp | src | reachable | 104 |
-| `src/remember/system.ts` | remember-mcp | src | reachable | 542 |
+| `src/remember/system.ts` | remember-mcp | src | reachable | 555 |
 | `src/remember/types.ts` | remember-mcp | src | reachable | 78 |
 | `src/server.ts` | remember-mcp | src | build-entry | 59 |
-| `src/tools.ts` | remember-mcp | src | reachable | 545 |
+| `src/tools.ts` | remember-mcp | src | reachable | 588 |
 | `src/version.ts` | remember-mcp | src | reachable | 5 |
-| `tests/archival.test.ts` | (root) | tests | test | 181 |
+| `tests/archival.test.ts` | (root) | tests | test | 267 |
 | `tests/archive-names.test.ts` | (root) | tests | test | 147 |
 | `tests/bare-paths.test.ts` | (root) | tests | test | 155 |
 | `tests/embeddings.test.ts` | (root) | tests | test | 353 |
@@ -68,9 +68,9 @@ This report lists each source file that the map census finds, with a disposition
 | `tests/mcp-stdio.ts` | (root) | tests | test | 204 |
 | `tests/protocol.test.ts` | (root) | tests | test | 104 |
 | `tests/recall.test.ts` | (root) | tests | test | 83 |
-| `tests/scheduler.test.ts` | (root) | tests | test | 181 |
+| `tests/scheduler.test.ts` | (root) | tests | test | 182 |
 | `tests/tool-contract.test.ts` | (root) | tests | test | 40 |
-| `tests/tool-handlers.test.ts` | (root) | tests | test | 590 |
+| `tests/tool-handlers.test.ts` | (root) | tests | test | 611 |
 | `tests/version.test.ts` | (root) | tests | test | 11 |
 | `tests/video.test.ts` | (root) | tests | test | 182 |
 

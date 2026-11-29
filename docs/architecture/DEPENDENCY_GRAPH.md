@@ -4,7 +4,7 @@
 
 # remember-mcp - Dependency Graph
 
-**Version**: 2.0.0
+**Version**: 3.0.0
 
 This document provides a comprehensive dependency graph of all files, components, imports, functions, and variables in the codebase.
 
@@ -141,7 +141,8 @@ The codebase is organized into the following modules:
 
 **Exports:**
 - Classes: `ActiveStore`
-- Interfaces: `ActiveMemoryRow`, `AddMemoryResult`
+- Interfaces: `ActiveMemoryRow`, `AddMemoryResult`, `OwnerScope`
+- Functions: `ownerWhere`
 
 ---
 
@@ -271,7 +272,7 @@ The codebase is organized into the following modules:
 **Internal Dependencies:**
 | File | Imports | Type |
 |------|---------|------|
-| `./active-store.ts` | `ActiveStore` | Import |
+| `./active-store.ts` | `ActiveStore, ownerWhere, OwnerScope` | Import |
 | `./ensure-dir.ts` | `ensureDir` | Import |
 | `./archive.ts` | `encodeChunks, removeArchiveOutputs, searchSidecar, sidecarChunkCount` | Import |
 | `./types.ts` | `ArchiveIndex, ArchiveInfo, ArchiveStats, HybridMemoryResult, MemoryLocation, SystemStats` | Import |
@@ -391,12 +392,12 @@ graph TD
 |----------|-------|
 | Total Source Files | 30 |
 | Subsystems | 3 |
-| Total Lines of Code | 6057 |
-| Total Exports | 63 |
+| Total Lines of Code | 6239 |
+| Total Exports | 65 |
 | Total Re-exports | 9 |
 | Total Classes | 4 |
-| Total Interfaces | 11 |
-| Total Functions | 21 |
+| Total Interfaces | 12 |
+| Total Functions | 22 |
 | Total Type Guards | 0 |
 | Total Enums | 1 |
 | Type-only Imports | 3 |
@@ -407,4 +408,4 @@ graph TD
 
 ---
 
-*Version*: 2.0.0
+*Version*: 3.0.0

@@ -59,6 +59,35 @@ export interface AddMemoryResult {
 const INITIAL_SALIENCE = 0.85;
 const HALF_LIFE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
+/**
+ * The owners that one read or one archive pass covers.
+ * A `user_id` selects that owner. No `user_id` (or `"default"`) selects the owner `default`:
+ * the rows with no owner, an empty owner or the owner `"default"`.
+ * `all_owners: true` selects every row. It cannot be combined with a `user_id`.
+ */
+export interface OwnerScope {
+  user_id?: string | null;
+  all_owners?: boolean;
+}
+
+/**
+ * Return the SQL condition and its parameters for an owner scope.
+ * Throws for `all_owners` with a `user_id`, and for an `all_owners` that is not a boolean.
+ */
+export function ownerWhere(scope: OwnerScope): { sql: string; params: string[] } {
+  if (scope.all_owners !== undefined && typeof scope.all_owners !== "boolean") {
+    throw new Error("all_owners must be a boolean");
+  }
+  if (scope.all_owners) {
+    if (scope.user_id) throw new Error("all_owners cannot be combined with user_id");
+    return { sql: "1 = 1", params: [] };
+  }
+  if (scope.user_id && scope.user_id !== "default") {
+    return { sql: "user_id = ?", params: [scope.user_id] };
+  }
+  return { sql: "(user_id IS NULL OR user_id = '' OR user_id = 'default')", params: [] };
+}
+
 function decaySalience(salience: number, lastSeenAt: number, now: number): number {
   const age = Math.max(0, now - lastSeenAt);
   const factor = Math.pow(0.5, age / HALF_LIFE_MS);
@@ -170,15 +199,15 @@ export class ActiveStore {
     query: string;
     k: number;
     user_id?: string | null;
+    all_owners?: boolean;
     sectors?: string[] | null;
   }): ActiveMemoryRow[] {
     const now = Date.now();
+    const owner = ownerWhere(opts);
     const qVec = embed(opts.query);
-    const rows = opts.user_id
-      ? this.db
-          .query(`SELECT * FROM memories WHERE user_id = ?`)
-          .all(opts.user_id)
-      : this.db.query(`SELECT * FROM memories`).all();
+    const rows = this.db
+      .query(`SELECT * FROM memories WHERE ${owner.sql}`)
+      .all(...owner.params);
 
     const sectorFilter = opts.sectors?.length
       ? new Set(opts.sectors.map((s) => s.toLowerCase()))
@@ -229,23 +258,18 @@ export class ActiveStore {
 
   selectEligible(opts: {
     user_id?: string | null;
+    all_owners?: boolean;
     age_threshold_ms: number;
     min_salience: number;
   }): Array<{ id: string; content: string; user_id: string | null }> {
     const now = Date.now();
-    const rows = opts.user_id
-      ? (this.db
-          .query(
-            `SELECT id, content, user_id, salience, last_seen_at, created_at FROM memories
-             WHERE user_id = ? AND created_at <= ?`,
-          )
-          .all(opts.user_id, opts.age_threshold_ms) as Record<string, unknown>[])
-      : (this.db
-          .query(
-            `SELECT id, content, user_id, salience, last_seen_at, created_at FROM memories
-             WHERE created_at <= ?`,
-          )
-          .all(opts.age_threshold_ms) as Record<string, unknown>[]);
+    const owner = ownerWhere(opts);
+    const rows = this.db
+      .query(
+        `SELECT id, content, user_id, salience, last_seen_at, created_at FROM memories
+         WHERE ${owner.sql} AND created_at <= ?`,
+      )
+      .all(...owner.params, opts.age_threshold_ms) as Record<string, unknown>[];
 
     const eligible: Array<{
       id: string;
@@ -284,29 +308,22 @@ export class ActiveStore {
     return ids.length;
   }
 
-  count(user_id?: string | null): number {
-    if (user_id) {
-      const row = this.db
-        .query(`SELECT COUNT(*) AS count FROM memories WHERE user_id = ?`)
-        .get(user_id) as { count: number };
-      return Number(row.count);
-    }
-    const row = this.db.query(`SELECT COUNT(*) AS count FROM memories`).get() as {
-      count: number;
-    };
+  /** Count the memories of an owner scope. See `OwnerScope`. */
+  count(scope: OwnerScope = {}): number {
+    const owner = ownerWhere(scope);
+    const row = this.db
+      .query(`SELECT COUNT(*) AS count FROM memories WHERE ${owner.sql}`)
+      .get(...owner.params) as { count: number };
     return Number(row.count);
   }
 
-  countAndAvgSalience(user_id?: string | null): { count: number; avg: number } {
+  /** Count the memories of an owner scope and return their average decayed salience. See `OwnerScope`. */
+  countAndAvgSalience(scope: OwnerScope = {}): { count: number; avg: number } {
     const now = Date.now();
-    const rows = user_id
-      ? (this.db
-          .query(`SELECT salience, last_seen_at FROM memories WHERE user_id = ?`)
-          .all(user_id) as Array<{ salience: number; last_seen_at: number }>)
-      : (this.db.query(`SELECT salience, last_seen_at FROM memories`).all() as Array<{
-          salience: number;
-          last_seen_at: number;
-        }>);
+    const owner = ownerWhere(scope);
+    const rows = this.db
+      .query(`SELECT salience, last_seen_at FROM memories WHERE ${owner.sql}`)
+      .all(...owner.params) as Array<{ salience: number; last_seen_at: number }>;
 
     if (rows.length === 0) return { count: 0, avg: 0 };
     let sum = 0;

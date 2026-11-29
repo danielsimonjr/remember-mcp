@@ -227,7 +227,7 @@ The code has these cost properties. The document gives no timing, because no ben
 
 The server runs on the machine of the user and talks to one client over stdio.
 
-- **No authentication.** The server trusts its client. `user_id` is a label that the caller sets. The label is not an identity. A call without `user_id` reads the active memories of every owner.
+- **No authentication.** The server trusts its client. `user_id` is a label that the caller sets. The label is not an identity. A call without `user_id` covers the owner `default` only. A call with `all_owners: true` covers every owner; a label check does not restrict it.
 - **Path allow-list.** The file tools accept a path only when the resolved path is a root from `REMEMBER_INDEX_ROOTS`, or below a root. The default root is the `Documents` folder of the user. A root check uses a relative-path test, so a sibling folder with a similar name does not pass.
 - **Dotfiles.** A path with a segment that starts with a dot is refused unless the caller sets `index_dotfiles`.
 - **Content checks.** The indexer refuses a file above 32 MiB, a file with a zero byte in its first 8192 bytes, and PDF and EPUB files. The indexer also refuses an empty file.
@@ -277,6 +277,6 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 | Claim | Value | Source |
 |---|---|---|
 | totalSourceFiles | 30 | repo-tools map (whole repository) |
-| totalLinesOfCode | 6057 | repo-tools map (whole repository) |
+| totalLinesOfCode | 6239 | repo-tools map (whole repository) |
 | runtimeCircularDeps | 0 | repo-tools map (whole repository) |
 | typeOnlyCircularDeps | 0 | repo-tools map (whole repository) |

@@ -74,6 +74,14 @@ function asOptionalBool(v: unknown, fallback: boolean): boolean {
   return typeof v === "boolean" ? v : fallback;
 }
 
+/**
+ * Pass `all_owners` through when it is absent or a boolean.
+ * Any other value is passed on unchanged, so the owner check of the library rejects it with "all_owners must be a boolean".
+ */
+function asOwnerFlag(v: unknown): boolean | undefined {
+  return v === undefined || v === null ? undefined : (v as boolean);
+}
+
 function asOptionalNumber(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
@@ -113,7 +121,14 @@ export const TOOLS: Tool[] = [
       properties: {
         query: { type: "string" },
         k: { type: "integer", minimum: 1, maximum: 100 },
-        user_id: { type: "string" },
+        user_id: {
+          type: "string",
+          description: "Owner to search. Without user_id the query covers the owner \"default\" only.",
+        },
+        all_owners: {
+          type: "boolean",
+          description: "Search every owner. Cannot be combined with user_id.",
+        },
         include_archive: { type: "boolean" },
         sectors: { type: "array", items: { type: "string" } },
       },
@@ -130,7 +145,14 @@ export const TOOLS: Tool[] = [
       properties: {
         age_days: { type: "number" },
         min_salience: { type: "number" },
-        user_id: { type: "string" },
+        user_id: {
+          type: "string",
+          description: "Owner to archive. Without user_id the pass covers the owner \"default\" only.",
+        },
+        all_owners: {
+          type: "boolean",
+          description: "Archive every owner, each under its own key. Cannot be combined with user_id.",
+        },
       },
       additionalProperties: false,
     },
@@ -144,7 +166,10 @@ export const TOOLS: Tool[] = [
       properties: {
         archive_file: { type: "string" },
         content: { type: "string" },
-        user_id: { type: "string" },
+        user_id: {
+          type: "string",
+          description: "Owner of the archive and of the recalled memory. Without user_id only the archives of the owner \"default\" are found.",
+        },
       },
       required: ["archive_file", "content"],
       additionalProperties: false,
@@ -156,7 +181,16 @@ export const TOOLS: Tool[] = [
     annotations: { readOnlyHint: true, destructiveHint: false },
     inputSchema: {
       type: "object",
-      properties: { user_id: { type: "string" } },
+      properties: {
+        user_id: {
+          type: "string",
+          description: "Owner to count. Without user_id the counts cover the owner \"default\" only.",
+        },
+        all_owners: {
+          type: "boolean",
+          description: "Count every owner. Cannot be combined with user_id.",
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -292,6 +326,7 @@ export const HANDLERS: Record<string, ToolHandler> = {
         query: String(raw.query ?? ""),
         k: asOptionalNumber(raw.k) ?? 10,
         user_id: asOptionalString(raw.user_id),
+        all_owners: asOwnerFlag(raw.all_owners),
         include_archive: asOptionalBool(raw.include_archive, true),
         sectors: asOptionalStringList(raw.sectors),
       });
@@ -324,6 +359,7 @@ export const HANDLERS: Record<string, ToolHandler> = {
         age_days: asOptionalNumber(raw.age_days),
         min_salience: asOptionalNumber(raw.min_salience),
         user_id: asOptionalString(raw.user_id),
+        all_owners: asOwnerFlag(raw.all_owners),
       });
       return {
         archived_count: stats.archived_count,
@@ -360,10 +396,17 @@ export const HANDLERS: Record<string, ToolHandler> = {
 
   /**
    * Return the counts, the sizes and the average salience of active storage and the archives.
+   * Without `user_id` the counts cover the owner `default` only; `all_owners: true` covers every owner.
+   * Returns an `invalid_argument` error object for `all_owners` with a `user_id`, or for a non-boolean `all_owners`.
    */
   async get_stats(raw) {
     const system = await agetSystem();
-    const stats = await system.getStats(asOptionalString(raw.user_id));
+    let stats;
+    try {
+      stats = await system.getStats({ user_id: asOptionalString(raw.user_id), all_owners: asOwnerFlag(raw.all_owners) });
+    } catch (err) {
+      return { error: "invalid_argument", message: err instanceof Error ? err.message : String(err) };
+    }
     return {
       active_count: stats.active_count,
       archive_count: stats.archive_count,
