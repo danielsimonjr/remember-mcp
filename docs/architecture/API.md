@@ -96,14 +96,15 @@ Move old, low-salience memories into a new archive video. The tool carries the a
 
 A memory is eligible when both rules hold: the memory is at least `age_days` old, and its decayed salience is below `min_salience`. A new memory has salience 0.85, so `min_salience` of 1.0 selects every memory that is old enough.
 
-Result: `archived_count`, `active_remaining`, `archive_size_bytes` and `compression_ratio`. The ratio is the text size divided by the video size. When no memory is eligible, or when the encoder fails, the result has `archived_count` 0, `archive_size_bytes` 0 and `compression_ratio` 1.
+Result: `archived_count`, `active_remaining`, `archive_size_bytes`, `compression_ratio` and `failed_owners`. The ratio is the text size divided by the video size. When no memory is eligible, or when every owner fails, the result has `archived_count` 0, `archive_size_bytes` 0 and `compression_ratio` 1. `failed_owners` is the number of owners whose archive failed in this pass.
 
 Behavior notes:
 
 - Without `user_id`, the pass selects the memories of every owner.
 - The archive key is the owner of each memory, never the `user_id` of the call. A pass writes one archive for each owner that has eligible memories. A memory with no owner goes to the key `default`.
-- When the encoder fails for one owner, the memories of that owner stay in active storage. The pass continues with the next owner.
-- The archive files are `user_<key>_<unix seconds>.mp4` and `user_<key>_<unix seconds>.json` in the archive directory.
+- When the archive of one owner fails, the memories of that owner stay in active storage. The pass continues with the next owner. A failure is an encoder error, a key that is too long for a file name, or an error of the delete from active storage.
+- The pass deletes the memories from active storage before it adds the archive to the index. When the delete fails, the pass removes the video and the sidecar of that owner. A later pass then archives each memory once.
+- The archive files are `user_<encoded key>_<unix seconds>.mp4` and `user_<encoded key>_<unix seconds>.json` in the archive directory. The encoded key keeps `a-z`, `0-9` and `-`, and writes each other byte of the UTF-8 key as `%XX` with upper-case hex digits. The encoded key has no path separator, so every archive stays in the archive directory. `RememberSystem.encodeArchiveKey` and `RememberSystem.decodeArchiveKey` convert between the two forms. An encoded key longer than 200 characters fails for that owner.
 - A pass uses the first second that the index and the archive directory do not use for the key. Two passes of one `RememberSystem` in the same second write different files.
 
 Errors: `invalid_argument` for a negative `age_days`.
@@ -309,7 +310,7 @@ export interface RememberSystemOptions {
 
 Defaults for the library: `active_db` is `remember_active.db`, `archive_dir` is `archives/`, `archive_threshold_days` is 60, and `archive_min_salience` is 0.2. The MCP server uses different file names: `remember_mcp.db` and `mcp_archives/`.
 
-The constructor creates the archive folder, opens the database, and reads the archive folder to rebuild `archiveIndex`. A folder that exists is accepted, including `.` and `./`. A bare file name for `active_db` puts the database in the working directory. The rebuild accepts only video files named `user_<key>_<digits>.mp4`.
+The constructor creates the archive folder, opens the database, and reads the archive folder to rebuild `archiveIndex`. A folder that exists is accepted, including `.` and `./`. A bare file name for `active_db` puts the database in the working directory. The rebuild accepts only video files named `user_<encoded key>_<digits>.mp4`, and decodes the key from the name. A name with an encoding that does not decode is skipped.
 
 `archiveKey` returns the user id, or `default` when the id is null, undefined or empty.
 

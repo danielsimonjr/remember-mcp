@@ -265,7 +265,7 @@ The codebase is organized into the following modules:
 | Module | Import |
 |--------|--------|
 | `crypto` | `createHash` |
-| `fs` | `existsSync, readdirSync, statSync` |
+| `fs` | `existsSync, readdirSync, statSync, unlinkSync` |
 | `path` | `basename, extname, join` |
 
 **Internal Dependencies:**
@@ -391,11 +391,7 @@ graph TD
 |----------|-------|
 | Total Source Files | 30 |
 | Subsystems | 3 |
-<<<<<<< ours
-| Total Lines of Code | 5925 |
-=======
-| Total Lines of Code | 5906 |
->>>>>>> theirs
+| Total Lines of Code | 6062 |
 | Total Exports | 63 |
 | Total Re-exports | 9 |
 | Total Classes | 4 |

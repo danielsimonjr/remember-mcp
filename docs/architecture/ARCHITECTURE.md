@@ -176,8 +176,8 @@ Indexes: `user_id`, `salience`, `created_at`.
 
 | File | Content |
 |---|---|
-| `user_<key>_<unix seconds>.mp4` | One QR frame for each slice of at most 800 UTF-8 bytes. |
-| `user_<key>_<unix seconds>.json` | `{ version: 1, chunks: [{ text, embedding }], created_at, total_chunks }`. |
+| `user_<encoded key>_<unix seconds>.mp4` | One QR frame for each slice of at most 800 UTF-8 bytes. |
+| `user_<encoded key>_<unix seconds>.json` | `{ version: 1, chunks: [{ text, embedding }], created_at, total_chunks }`. |
 
 The archive index in memory has two levels. The first level is the user key. The second level is the timestamp. Each entry holds the file paths, the creation time and the memory count. The constructor of `RememberSystem` rebuilds the index from the file names.
 
@@ -277,10 +277,6 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 | Claim | Value | Source |
 |---|---|---|
 | totalSourceFiles | 30 | repo-tools map (whole repository) |
-<<<<<<< ours
-| totalLinesOfCode | 5925 | repo-tools map (whole repository) |
-=======
-| totalLinesOfCode | 5906 | repo-tools map (whole repository) |
->>>>>>> theirs
+| totalLinesOfCode | 6062 | repo-tools map (whole repository) |
 | runtimeCircularDeps | 0 | repo-tools map (whole repository) |
 | typeOnlyCircularDeps | 0 | repo-tools map (whole repository) |
