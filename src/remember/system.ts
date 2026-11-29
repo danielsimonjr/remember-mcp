@@ -37,7 +37,6 @@ export interface RememberSystemOptions {
   archive_dir?: string;
   archive_threshold_days?: number;
   archive_min_salience?: number;
-  auto_archive_enabled?: boolean;
 }
 
 /**
@@ -50,7 +49,6 @@ export class RememberSystem {
   readonly archiveDir: string;
   readonly archiveThresholdDays: number;
   readonly archiveMinSalience: number;
-  readonly autoArchiveEnabled: boolean;
   readonly active: ActiveStore;
   archiveIndex: ArchiveIndex = {};
   private writeLock: Promise<void> = Promise.resolve();
@@ -61,7 +59,6 @@ export class RememberSystem {
     this.archiveDir = opts.archive_dir ?? "archives/";
     this.archiveThresholdDays = opts.archive_threshold_days ?? 60;
     this.archiveMinSalience = opts.archive_min_salience ?? 0.2;
-    this.autoArchiveEnabled = opts.auto_archive_enabled ?? false;
 
     ensureDir(this.archiveDir);
     this.active = new ActiveStore(this.activeDb);

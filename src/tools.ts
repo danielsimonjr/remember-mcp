@@ -40,7 +40,6 @@ function getSystem(): RememberSystem {
       archive_dir: "mcp_archives/",
       archive_threshold_days: 60,
       archive_min_salience: 0.2,
-      auto_archive_enabled: false,
     });
     scheduler = new ArchivalScheduler(rememberSystem, 86_400, false);
   }
@@ -107,7 +106,8 @@ export const TOOLS: Tool[] = [
   {
     name: "query_memory",
     description: "Query memories with hybrid search",
-    annotations: { readOnlyHint: true, destructiveHint: false },
+    // No readOnlyHint: a query raises the salience and last_seen_at of each returned memory.
+    annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
       properties: {

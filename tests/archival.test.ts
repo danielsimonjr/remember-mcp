@@ -10,7 +10,6 @@ function system(dir: string, overrides: Record<string, unknown> = {}) {
     archive_dir: join(dir, "archives") + "/",
     archive_threshold_days: 0,
     archive_min_salience: 0.5,
-    auto_archive_enabled: false,
     ...overrides,
   });
 }
@@ -74,6 +73,7 @@ describe("archival", () => {
     s.close();
   }, 120_000);
 
+<<<<<<< ours
   test("an archive key is the owner of each memory, not the caller's user_id", async () => {
     const s = system(tmp());
     await s.addMemory({ content: "alice keeps the pager rota", user_id: "alice" });
@@ -87,6 +87,19 @@ describe("archival", () => {
     expect(unowned.some((h) => h.content.includes("pager rota"))).toBe(false);
     s.close();
   }, 120_000);
+=======
+  test("a stored config that still carries auto_archive_enabled is ignored without an error", () => {
+    const d = tmp();
+    const legacy = {
+      active_db: join(d, "active.db"),
+      archive_dir: join(d, "archives") + "/",
+      auto_archive_enabled: true,
+    } as unknown as ConstructorParameters<typeof RememberSystem>[0];
+    const s = new RememberSystem(legacy);
+    expect("autoArchiveEnabled" in s).toBe(false);
+    s.close();
+  });
+>>>>>>> theirs
 
   test("archiving nothing is a no-op", async () => {
     const s = system(tmp());

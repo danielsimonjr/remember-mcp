@@ -80,7 +80,7 @@ Behavior notes:
 - Without `user_id`, the active search covers the memories of every owner. The archive search covers only the archives of the key `default`.
 - The `sectors` filter applies to active memories only. An archive hit passes the filter.
 - An archive hit has the sector `semantic`, salience 0, and a score that is 0.8 times the cosine similarity. Its `id` is `archive_<timestamp>_<16 hex digits>`, where the digits are a SHA-256 digest of the chunk text.
-- The tool raises the salience of each returned active memory by 0.05 (maximum 1.0) and sets its last-seen time to now. The tool annotation says `readOnlyHint: true`, and the annotation does not show these writes.
+- The tool raises the salience of each returned active memory by 0.05 (maximum 1.0) and sets its last-seen time to now. Because of these writes, the tool carries no `readOnlyHint` annotation. Its annotations hold only `destructiveHint: false`.
 
 Errors: a list of one `invalid_argument` object for an empty query or a bad `k`.
 
@@ -267,7 +267,6 @@ export class RememberSystem {
   readonly archiveDir: string;
   readonly archiveThresholdDays: number;
   readonly archiveMinSalience: number;
-  readonly autoArchiveEnabled: boolean;
   readonly active: ActiveStore;
   archiveIndex: ArchiveIndex;
 
@@ -305,17 +304,16 @@ export interface RememberSystemOptions {
   archive_dir?: string;
   archive_threshold_days?: number;
   archive_min_salience?: number;
-  auto_archive_enabled?: boolean;
 }
 ```
 
-Defaults for the library: `active_db` is `remember_active.db`, `archive_dir` is `archives/`, `archive_threshold_days` is 60, `archive_min_salience` is 0.2, and `auto_archive_enabled` is false. The MCP server uses different file names: `remember_mcp.db` and `mcp_archives/`.
+Defaults for the library: `active_db` is `remember_active.db`, `archive_dir` is `archives/`, `archive_threshold_days` is 60, and `archive_min_salience` is 0.2. The MCP server uses different file names: `remember_mcp.db` and `mcp_archives/`.
 
 The constructor creates the archive folder, opens the database, and reads the archive folder to rebuild `archiveIndex`. A folder that exists is accepted, including `.` and `./`. A bare file name for `active_db` puts the database in the working directory. The rebuild accepts only video files named `user_<key>_<digits>.mp4`.
 
 `archiveKey` returns the user id, or `default` when the id is null, undefined or empty.
 
-No code reads `autoArchiveEnabled`. Use `ArchivalScheduler` to archive on a timer.
+The class has no auto-archive option. Use `ArchivalScheduler` to archive on a timer. The constructor ignores an unknown key, so a stored config that still holds `auto_archive_enabled` opens without an error.
 
 The class exports the constants `MAX_CONTENT_CHARS` (100,000) and `MAX_QUERY_K` (100) from its module. The barrel does not re-export them.
 
