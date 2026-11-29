@@ -74,6 +74,20 @@ describe("archival", () => {
     s.close();
   }, 120_000);
 
+  test("an archive key is the owner of each memory, not the caller's user_id", async () => {
+    const s = system(tmp());
+    await s.addMemory({ content: "alice keeps the pager rota", user_id: "alice" });
+    await s.addMemory({ content: "an unowned note about lunch" });
+    const result = await s.archiveOldMemories({ age_days: 0, min_salience: 1.0 });
+    expect(result.archived_count).toBe(2);
+    expect(Object.keys(s.archiveIndex).sort()).toEqual(["alice", "default"]);
+    const hits = await s.query({ query: "pager rota", user_id: "alice" });
+    expect(hits.some((h) => h.content.includes("pager rota"))).toBe(true);
+    const unowned = await s.query({ query: "pager rota" });
+    expect(unowned.some((h) => h.content.includes("pager rota"))).toBe(false);
+    s.close();
+  }, 120_000);
+
   test("archiving nothing is a no-op", async () => {
     const s = system(tmp());
     await s.addMemory({ content: "keep me", tags: ["k"] });

@@ -277,36 +277,53 @@ export class RememberSystem {
         };
       }
 
-      const key = RememberSystem.archiveKey(opts.user_id);
-      const timestamp = this._nextArchiveTimestamp(key);
-      const archiveFilename = `user_${key}_${timestamp}`;
-      const videoPath = join(this.archiveDir, `${archiveFilename}.mp4`);
-      const indexPath = join(this.archiveDir, `${archiveFilename}.json`);
-      const memoryIds = eligible.map((m) => m.id);
-      const contents = eligible.map((m) => m.content);
-
-      try {
-        await encodeChunks(contents, videoPath, indexPath);
-      } catch (err) {
-        console.error(`Memvid encoding failed for ${videoPath}:`, err);
-        return {
-          archived_count: 0,
-          active_remaining: this.active.count(opts.user_id),
-          archive_size_bytes: 0,
-          compression_ratio: 1,
-        };
+      // The archive key is the owner of each memory, never the caller's user_id.
+      // One pass writes one archive per owner.
+      const byOwner = new Map<string, Array<{ id: string; content: string }>>();
+      for (const m of eligible) {
+        const key = RememberSystem.archiveKey(m.user_id);
+        const group = byOwner.get(key);
+        if (group) group.push(m);
+        else byOwner.set(key, [m]);
       }
 
-      return this.withWriteLock(() =>
-        this._commitArchive({
-          user_id: opts.user_id,
-          timestamp,
-          videoPath,
-          indexPath,
-          memoryIds,
-          originalSize: contents.reduce((n, c) => n + Buffer.byteLength(c, "utf8"), 0),
-        }),
-      );
+      let archivedCount = 0;
+      let archiveSize = 0;
+      let originalSize = 0;
+      for (const [key, group] of byOwner) {
+        const timestamp = this._nextArchiveTimestamp(key);
+        const archiveFilename = `user_${key}_${timestamp}`;
+        const videoPath = join(this.archiveDir, `${archiveFilename}.mp4`);
+        const indexPath = join(this.archiveDir, `${archiveFilename}.json`);
+        const contents = group.map((m) => m.content);
+
+        try {
+          await encodeChunks(contents, videoPath, indexPath);
+        } catch (err) {
+          console.error(`Memvid encoding failed for ${videoPath}:`, err);
+          continue;
+        }
+
+        const size = await this.withWriteLock(() =>
+          this._commitArchive({
+            key,
+            timestamp,
+            videoPath,
+            indexPath,
+            memoryIds: group.map((m) => m.id),
+          }),
+        );
+        archivedCount += group.length;
+        archiveSize += size;
+        originalSize += contents.reduce((n, c) => n + Buffer.byteLength(c, "utf8"), 0);
+      }
+
+      return {
+        archived_count: archivedCount,
+        active_remaining: this.active.count(opts.user_id),
+        archive_size_bytes: archiveSize,
+        compression_ratio: archiveSize > 0 ? originalSize / archiveSize : 1,
+      };
     });
   }
 
@@ -327,15 +344,15 @@ export class RememberSystem {
     return second;
   }
 
+  /** Record one written archive under its owner key and delete its memories. Returns the video size in bytes. */
   private _commitArchive(opts: {
-    user_id?: string | null;
+    key: string;
     timestamp: number;
     videoPath: string;
     indexPath: string;
     memoryIds: string[];
-    originalSize: number;
-  }): ArchiveStats {
-    const key = RememberSystem.archiveKey(opts.user_id);
+  }): number {
+    const key = opts.key;
     if (!this.archiveIndex[key]) this.archiveIndex[key] = {};
     this.archiveIndex[key]![String(opts.timestamp)] = {
       file: opts.videoPath,
@@ -346,19 +363,11 @@ export class RememberSystem {
 
     this.active.deleteByIds(opts.memoryIds);
 
-    let archiveSize = 0;
     try {
-      archiveSize = statSync(opts.videoPath).size;
+      return statSync(opts.videoPath).size;
     } catch {
-      archiveSize = 0;
+      return 0;
     }
-
-    return {
-      archived_count: opts.memoryIds.length,
-      active_remaining: this.active.count(opts.user_id),
-      archive_size_bytes: archiveSize,
-      compression_ratio: archiveSize > 0 ? opts.originalSize / archiveSize : 1,
-    };
   }
 
   private _lookupArchive(

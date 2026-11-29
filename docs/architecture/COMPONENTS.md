@@ -159,7 +159,7 @@ export class ActiveStore {
     user_id?: string | null;
     age_threshold_ms: number;
     min_salience: number;
-  }): Array<{ id: string; content: string }>;
+  }): Array<{ id: string; content: string; user_id: string | null }>;
   deleteByIds(ids: string[]): number;
   count(user_id?: string | null): number;
   countAndAvgSalience(user_id?: string | null): { count: number; avg: number };

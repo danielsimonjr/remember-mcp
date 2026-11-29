@@ -100,7 +100,9 @@ Result: `archived_count`, `active_remaining`, `archive_size_bytes` and `compress
 
 Behavior notes:
 
-- Without `user_id`, the pass selects the memories of every owner and stores them in one archive under the key `default`.
+- Without `user_id`, the pass selects the memories of every owner.
+- The archive key is the owner of each memory, never the `user_id` of the call. A pass writes one archive for each owner that has eligible memories. A memory with no owner goes to the key `default`.
+- When the encoder fails for one owner, the memories of that owner stay in active storage. The pass continues with the next owner.
 - The archive files are `user_<key>_<unix seconds>.mp4` and `user_<key>_<unix seconds>.json` in the archive directory.
 - A pass uses the first second that the index and the archive directory do not use for the key. Two passes of one `RememberSystem` in the same second write different files.
 

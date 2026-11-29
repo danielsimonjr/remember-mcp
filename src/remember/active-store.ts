@@ -231,24 +231,29 @@ export class ActiveStore {
     user_id?: string | null;
     age_threshold_ms: number;
     min_salience: number;
-  }): Array<{ id: string; content: string }> {
+  }): Array<{ id: string; content: string; user_id: string | null }> {
     const now = Date.now();
     const rows = opts.user_id
       ? (this.db
           .query(
-            `SELECT id, content, salience, last_seen_at, created_at FROM memories
+            `SELECT id, content, user_id, salience, last_seen_at, created_at FROM memories
              WHERE user_id = ? AND created_at <= ?`,
           )
           .all(opts.user_id, opts.age_threshold_ms) as Record<string, unknown>[])
       : (this.db
           .query(
-            `SELECT id, content, salience, last_seen_at, created_at FROM memories
+            `SELECT id, content, user_id, salience, last_seen_at, created_at FROM memories
              WHERE created_at <= ?`,
           )
           .all(opts.age_threshold_ms) as Record<string, unknown>[]);
 
-    const eligible: Array<{ id: string; content: string; salience: number; created_at: number }> =
-      [];
+    const eligible: Array<{
+      id: string;
+      content: string;
+      user_id: string | null;
+      salience: number;
+      created_at: number;
+    }> = [];
     for (const raw of rows) {
       const salience = decaySalience(
         Number(raw.salience),
@@ -259,13 +264,14 @@ export class ActiveStore {
         eligible.push({
           id: String(raw.id),
           content: String(raw.content),
+          user_id: (raw.user_id as string | null) ?? null,
           salience,
           created_at: Number(raw.created_at),
         });
       }
     }
     eligible.sort((a, b) => a.salience - b.salience || a.created_at - b.created_at);
-    return eligible.map(({ id, content }) => ({ id, content }));
+    return eligible.map(({ id, content, user_id }) => ({ id, content, user_id }));
   }
 
   deleteByIds(ids: string[]): number {
