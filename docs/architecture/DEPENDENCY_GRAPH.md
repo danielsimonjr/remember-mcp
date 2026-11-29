@@ -31,7 +31,7 @@ The codebase is organized into the following modules:
 
 - **root**: 4 files
 - **entry**: 1 file
-- **remember**: 10 files
+- **remember**: 11 files
 
 ---
 
@@ -235,6 +235,25 @@ The codebase is organized into the following modules:
 
 ---
 
+### `src/remember/rekey-default-archives.ts` - Re-key archives that an earlier version wrote under the key `default` for memories of another owner.
+
+**Node.js Built-in Dependencies:**
+| Module | Import |
+|--------|--------|
+| `fs` | `existsSync, readdirSync, readFileSync, renameSync, statSync` |
+| `path` | `join` |
+
+**Internal Dependencies:**
+| File | Imports | Type |
+|------|---------|------|
+| `./archive.ts` | `sidecarChunkCount` | Import |
+
+**Exports:**
+- Interfaces: `DefaultArchive`, `RekeyMove`, `RekeyPlan`, `RekeyArgs`
+- Functions: `planRekey`, `applyRekey`, `parseArgs`, `runCli`
+
+---
+
 ### `src/remember/scheduler.ts` - Background scheduler for automatic memory archival.
 
 **Internal Dependencies:**
@@ -303,8 +322,8 @@ The codebase is organized into the following modules:
 | `src/remember/system` | 4 files | 3 files |
 | `src/remember/index` | 5 files | 1 file |
 | `src/remember/active-store` | 4 files | 1 file |
+| `src/remember/archive` | 2 files | 3 files |
 | `src/tools` | 3 files | 2 files |
-| `src/remember/archive` | 2 files | 2 files |
 | `src/remember/ensure-dir` | 0 files | 4 files |
 | `src/remember/file-indexer` | 2 files | 2 files |
 | `src/remember/types` | 0 files | 4 files |
@@ -315,6 +334,7 @@ The codebase is organized into the following modules:
 | `src/remember/sectors` | 1 file | 1 file |
 | `src/version` | 0 files | 2 files |
 | `src/example` | 1 file | 0 files |
+| `src/remember/rekey-default-archives` | 1 file | 0 files |
 
 ---
 
@@ -347,10 +367,11 @@ graph TD
         N8[ensure-dir]
         N9[file-indexer]
         N10[index]
-        N11[scheduler]
-        N12[sectors]
-        N13[system]
-        N14[types]
+        N11[rekey-default-archives]
+        N12[scheduler]
+        N13[sectors]
+        N14[system]
+        N15[...1 more]
     end
 
     N0 --> N10
@@ -358,28 +379,25 @@ graph TD
     N4 --> N2
     N5 --> N8
     N5 --> N7
-    N5 --> N12
-    N5 --> N14
+    N5 --> N13
     N6 --> N7
     N6 --> N8
     N9 --> N6
     N9 --> N8
-    N10 --> N13
-    N10 --> N9
-    N10 --> N11
     N10 --> N14
+    N10 --> N9
+    N10 --> N12
     N10 --> N3
-    N11 --> N13
+    N11 --> N6
     N12 --> N14
-    N13 --> N5
-    N13 --> N8
-    N13 --> N6
-    N13 --> N14
+    N14 --> N5
+    N14 --> N8
+    N14 --> N6
     N1 --> N2
     N1 --> N3
     N2 --> N9
-    N2 --> N11
-    N2 --> N13
+    N2 --> N12
+    N2 --> N14
 ```
 
 ---
@@ -389,14 +407,14 @@ graph TD
 
 | Category | Count |
 |----------|-------|
-| Total Source Files | 30 |
+| Total Source Files | 32 |
 | Subsystems | 3 |
-| Total Lines of Code | 5896 |
-| Total Exports | 63 |
+| Total Lines of Code | 6201 |
+| Total Exports | 71 |
 | Total Re-exports | 9 |
 | Total Classes | 4 |
-| Total Interfaces | 11 |
-| Total Functions | 21 |
+| Total Interfaces | 15 |
+| Total Functions | 25 |
 | Total Type Guards | 0 |
 | Total Enums | 1 |
 | Type-only Imports | 3 |

@@ -5,7 +5,7 @@ This document describes each module of remember-mcp. Each section gives the path
 ## Contents
 
 - [Server layer](#server-layer): `index.ts`, `server.ts`, `tools.ts`, `version.ts`
-- [Memory engine](#memory-engine): `system.ts`, `active-store.ts`, `archive.ts`, `embeddings.ts`, `sectors.ts`, `scheduler.ts`, `types.ts`, `ensure-dir.ts`, `index.ts`
+- [Memory engine](#memory-engine): `system.ts`, `active-store.ts`, `archive.ts`, `embeddings.ts`, `sectors.ts`, `scheduler.ts`, `types.ts`, `ensure-dir.ts`, `rekey-default-archives.ts`, `index.ts`
 - [File indexing](#file-indexing): `file-indexer.ts`
 - [Scaffolding](#scaffolding): `example.ts`
 - [Dependencies between components](#dependencies-between-components)
@@ -300,6 +300,28 @@ Behavior notes:
 - **Errors.** A path that names a file still throws, because `mkdirSync` reports it.
 - **Callers.** `ActiveStore` uses it for the database folder. `RememberSystem` uses it for the archive folder. `archive.ts` uses it for the folders of the sidecar and the video. `FileIndexer` uses it for the index folder.
 
+### src/remember/rekey-default-archives.ts
+
+```typescript
+export interface DefaultArchive { stem: string; timestamp: string; chunks: number; files: string[] }
+export interface RekeyMove { stem: string; owner: string; target: string; files: Array<{ from: string; to: string }> }
+export interface RekeyPlan { candidates: DefaultArchive[]; moves: RekeyMove[]; unknown: string[]; collisions: string[] }
+export interface RekeyArgs { archiveDir: string; mapFile: string | null; apply: boolean }
+export function planRekey(archiveDir: string, map: Record<string, string>): RekeyPlan;
+export function applyRekey(archiveDir: string, plan: RekeyPlan): number;
+export function parseArgs(argv: string[]): RekeyArgs;
+export function runCli(argv: string[], log?: (line: string) => void): number;
+```
+
+Behavior notes:
+
+- **Purpose.** A repair tool for archives that an earlier version wrote under the key `default` for memories of another owner. Run it with `bun run rekey-default-archives --archive-dir <dir>`.
+- **Dry run.** The dry run is the default. It lists each `user_default_<seconds>` pair with its chunk count. It opens no database and writes nothing.
+- **Owner source.** The sidecar and the video do not record the owner of a chunk. The archive pass deleted the active rows. The tool therefore takes the owner of each archive from an operator map (`--map <file.json>`, archive stem to owner). `--apply` without `--map` is a usage error.
+- **Apply.** `--apply` renames both files of each mapped archive to `user_<owner>_<seconds>`. A second apply is a no-op, because the stem is no longer under `default`.
+- **Refusals.** An owner that is empty, `default`, `.`, `..` or holds a path separator throws. A target name that exists is skipped and reported. A map stem that is not a `default` archive is reported. The tool cannot split an archive that holds the memories of more than one owner.
+- **Exit codes.** 0 for success, 1 when a map stem is unknown or collides, 2 for a usage error or a missing archive folder.
+
 ### src/remember/index.ts
 
 The library barrel. The file re-exports `RememberSystem`, `FileIndexer`, `ArchivalScheduler`, `MemoryLocation`, the types `HybridMemoryResult`, `ArchiveStats`, `SystemStats` and `SectorType`, and `PKG_VERSION` under the name `VERSION`.
@@ -375,6 +397,6 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 30 | repo-tools map (whole repository) |
-| totalExports | 63 | repo-tools map (whole repository) |
+| totalSourceFiles | 32 | repo-tools map (whole repository) |
+| totalExports | 71 | repo-tools map (whole repository) |
 | runtimeCircularDeps | 0 | repo-tools map (whole repository) |

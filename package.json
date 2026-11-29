@@ -23,6 +23,7 @@
     "dev": "bun --watch run src/index.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
+    "rekey-default-archives": "bun run src/remember/rekey-default-archives.ts",
     "prepublishOnly": "bun run typecheck && bun test"
   },
   "dependencies": {

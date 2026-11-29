@@ -10,9 +10,9 @@
 - **Dormant files**: 1
   - **Orphaned (reachable from nothing)**: 1
   - **Test-only (only a test reaches them)**: 0
-- **Potentially unused exports**: 14
+- **Potentially unused exports**: 18
   - **Unreferenced anywhere**: 2
-  - **Referenced in their own module**: 12
+  - **Referenced in their own module**: 16
   - **Not classified**: 0
 
 ## Caveats
@@ -61,6 +61,7 @@ No other file imports these names, but their own module uses them.
 - `src/remember/archive.ts`: `ArchiveChunk`, `ArchiveSidecar`, `EncodeResult`, `removeArchiveOutputs`
 - `src/remember/embeddings.ts`: `EMBED_DIM`
 - `src/remember/file-indexer.ts`: `FileIndexerOptions`
+- `src/remember/rekey-default-archives.ts`: `DefaultArchive`, `RekeyArgs`, `RekeyMove`, `RekeyPlan`
 - `src/remember/system.ts`: `MAX_CONTENT_CHARS`, `MAX_QUERY_K`, `RememberSystemOptions`
 - `src/tools.ts`: `ToolHandler`
 

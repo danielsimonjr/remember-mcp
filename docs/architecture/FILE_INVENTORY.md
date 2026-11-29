@@ -8,36 +8,36 @@ This report lists each source file that the map census finds, with a disposition
 
 **Language**: typescript
 
-**Total files**: 30
+**Total files**: 32
 
 ## Disposition counts
 
 | Disposition | Count | Meaning |
 | --- | --: | --- |
 | `reachable` | 11 | A `src`-area file that an entry root reaches. |
-| `build-entry` | 3 | A `src`-area file that is an entry root. |
+| `build-entry` | 4 | A `src`-area file that is an entry root. |
 | `test-only` | 0 | A `src`-area file that only a test reaches. |
 | `orphan` | 1 | A `src`-area file that nothing reaches. Delete it, or wire it to a root. |
-| `test` | 15 | A file in a `test/` or `tests/` folder, or a `*.test.ts` or `*.spec.ts` file. |
+| `test` | 16 | A file in a `test/` or `tests/` folder, or a `*.test.ts` or `*.spec.ts` file. |
 | `tool` | 0 | A file in a `tools/` or `scripts/` folder outside `src/`. |
 | `config` | 0 | A `*.config.*` file of TypeScript or JavaScript. |
 | `example` | 0 | A file in `examples/` or `docs/`. |
 | `bench` | 0 | A file in `bench/` or `benchmarks/`, or a `*.bench.*` file. |
-| **Total** | **30** | |
+| **Total** | **32** | |
 
 ## Per-area counts
 
 | Area | Files |
 | --- | --: |
-| `src` | 15 |
-| `tests` | 15 |
+| `src` | 16 |
+| `tests` | 16 |
 
 ## Per-package counts
 
 | Package | Files |
 | --- | --: |
-| `(root)` | 15 |
-| `remember-mcp` | 15 |
+| `(root)` | 16 |
+| `remember-mcp` | 16 |
 
 ## All files
 
@@ -51,6 +51,7 @@ This report lists each source file that the map census finds, with a disposition
 | `src/remember/ensure-dir.ts` | remember-mcp | src | reachable | 29 |
 | `src/remember/file-indexer.ts` | remember-mcp | src | reachable | 671 |
 | `src/remember/index.ts` | remember-mcp | src | build-entry | 11 |
+| `src/remember/rekey-default-archives.ts` | remember-mcp | src | build-entry | 193 |
 | `src/remember/scheduler.ts` | remember-mcp | src | reachable | 106 |
 | `src/remember/sectors.ts` | remember-mcp | src | reachable | 104 |
 | `src/remember/system.ts` | remember-mcp | src | reachable | 479 |
@@ -68,6 +69,7 @@ This report lists each source file that the map census finds, with a disposition
 | `tests/mcp-stdio.ts` | (root) | tests | test | 204 |
 | `tests/protocol.test.ts` | (root) | tests | test | 104 |
 | `tests/recall.test.ts` | (root) | tests | test | 85 |
+| `tests/rekey-default-archives.test.ts` | (root) | tests | test | 112 |
 | `tests/scheduler.test.ts` | (root) | tests | test | 181 |
 | `tests/tool-contract.test.ts` | (root) | tests | test | 32 |
 | `tests/tool-handlers.test.ts` | (root) | tests | test | 590 |

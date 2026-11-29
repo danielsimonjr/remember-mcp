@@ -8,11 +8,11 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Source Files | 15 |
-| Total Test Files | 14 |
-| Source Files with Tests | 10 |
+| Total Source Files | 16 |
+| Total Test Files | 15 |
+| Source Files with Tests | 11 |
 | Source Files without Tests | 5 |
-| Coverage (raw, direct-import) | **66.7%** |
+| Coverage (raw, direct-import) | **68.8%** |
 ---
 
 ## Source Files Not Imported By A Test
@@ -41,8 +41,9 @@ The following 5 source files are not directly imported by any test file:
 | `remember/ensure-dir.ts` | `ensure-dir.test.ts` |
 | `remember/file-indexer.ts` | `file-indexing.test.ts`, `version.test.ts` |
 | `remember/index.ts` | `version.test.ts` |
+| `remember/rekey-default-archives.ts` | `rekey-default-archives.test.ts` |
 | `remember/scheduler.ts` | `scheduler.test.ts`, `version.test.ts` |
-| `remember/system.ts` | `archival.test.ts`, `archive-names.test.ts`, `embeddings.test.ts`, `recall.test.ts`, `scheduler.test.ts`, `version.test.ts`, `video.test.ts` |
+| `remember/system.ts` | `archival.test.ts`, `archive-names.test.ts`, `embeddings.test.ts`, `recall.test.ts`, `rekey-default-archives.test.ts`, `scheduler.test.ts`, `version.test.ts`, `video.test.ts` |
 | `remember/types.ts` | `version.test.ts` |
 | `src/tools.ts` | `tool-contract.test.ts` |
 | `src/version.ts` | `version.test.ts` |
@@ -62,6 +63,7 @@ The following 5 source files are not directly imported by any test file:
 | `tests/mcp-stdio.test.ts` | 0 files |
 | `tests/protocol.test.ts` | 0 files |
 | `tests/recall.test.ts` | 1 files |
+| `tests/rekey-default-archives.test.ts` | 2 files |
 | `tests/scheduler.test.ts` | 2 files |
 | `tests/tool-contract.test.ts` | 1 files |
 | `tests/tool-handlers.test.ts` | 0 files |

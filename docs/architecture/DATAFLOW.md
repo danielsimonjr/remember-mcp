@@ -203,5 +203,5 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 30 | repo-tools map (whole repository) |
-| entryRoots | 3 | repo-tools map (whole repository) |
+| totalSourceFiles | 32 | repo-tools map (whole repository) |
+| entryRoots | 4 | repo-tools map (whole repository) |

@@ -276,7 +276,7 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 30 | repo-tools map (whole repository) |
-| totalLinesOfCode | 5896 | repo-tools map (whole repository) |
+| totalSourceFiles | 32 | repo-tools map (whole repository) |
+| totalLinesOfCode | 6201 | repo-tools map (whole repository) |
 | runtimeCircularDeps | 0 | repo-tools map (whole repository) |
 | typeOnlyCircularDeps | 0 | repo-tools map (whole repository) |

@@ -21,6 +21,7 @@ This document gives the public surface of remember-mcp: the MCP tools and the li
 | `remember-mcp` (bin) | `src/index.ts` | Starts the MCP server on stdio. |
 | `remember-mcp` (import) | `src/remember/index.ts` | The library barrel. |
 | `remember-mcp/server` (import) | `src/server.ts` | `buildServer()`, which returns a configured `McpServer`. |
+| `bun run rekey-default-archives` (script) | `src/remember/rekey-default-archives.ts` | Lists the archives under the key `default` (dry run, the default). With `--apply --map <file.json>`, renames each mapped archive to its owner. See [COMPONENTS.md](COMPONENTS.md#srcrememberrekey-default-archivests). |
 
 The `exports` field of `package.json` lists only the two import paths. A caller cannot import another file of the package.
 
@@ -453,5 +454,5 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 
 | Claim | Value | Source |
 |---|---|---|
-| totalExports | 63 | repo-tools map (whole repository) |
-| totalSourceFiles | 30 | repo-tools map (whole repository) |
+| totalExports | 71 | repo-tools map (whole repository) |
+| totalSourceFiles | 32 | repo-tools map (whole repository) |
