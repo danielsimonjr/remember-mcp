@@ -29,4 +29,12 @@ describe("tool contract", () => {
     );
     expect(undescribed).toEqual([]);
   });
+
+  test("query_memory carries no readOnlyHint, because a query raises salience and last_seen_at", () => {
+    const tool = TOOLS.find((t) => t.name === "query_memory");
+    expect(tool).toBeDefined();
+    expect(tool!.annotations).toBeDefined();
+    expect("readOnlyHint" in tool!.annotations!).toBe(false);
+    expect(tool!.annotations!.destructiveHint).toBe(false);
+  });
 });
