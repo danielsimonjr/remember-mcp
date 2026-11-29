@@ -62,7 +62,7 @@ describe("bare and relative paths", () => {
     const cwd = tmp();
     const r = inChild(
       cwd,
-      `${load("system.ts")} new m.RememberSystem({ active_db: ":memory:", archive_dir: ".", auto_archive_enabled: false }).close();`,
+      `${load("system.ts")} new m.RememberSystem({ active_db: ":memory:", archive_dir: "." }).close();`,
     );
     expect(r.err).toBe("");
     expect(r.code).toBe(0);
@@ -86,7 +86,7 @@ describe("bare and relative paths", () => {
     const cwd = tmp();
     const r = inChild(
       cwd,
-      `${load("system.ts")} new m.RememberSystem({ active_db: "./store.db", archive_dir: "./", auto_archive_enabled: false }).close();`,
+      `${load("system.ts")} new m.RememberSystem({ active_db: "./store.db", archive_dir: "./" }).close();`,
     );
     expect(r.err).toBe("");
     expect(r.code).toBe(0);
@@ -98,7 +98,7 @@ describe("bare and relative paths", () => {
     const r = inChild(
       cwd,
       `${load("system.ts")}
-      const s = new m.RememberSystem({ active_db: ":memory:", archive_dir: ".", auto_archive_enabled: false });
+      const s = new m.RememberSystem({ active_db: ":memory:", archive_dir: "." });
       await s.addMemory({ content: "alpha runbook for the deploy key rotation" });
       const out = await s.archiveOldMemories({ age_days: 0, min_salience: 1.0 });
       console.log(JSON.stringify(out));

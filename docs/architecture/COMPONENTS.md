@@ -100,7 +100,7 @@ Behavior notes:
 - **Two locks.** `withWriteLock` and `withArchiveLock` are promise chains. Each caller waits for the previous holder and then runs. The order is first in, first out.
 - **Lock order in an archive pass.** The pass takes the archive lock first. The pass takes the write lock only for the selection and for the commit. The slow `ffmpeg` encode runs outside the write lock, so `addMemory` calls do not wait for the encode.
 - **Encode before delete.** The pass selects the eligible rows, encodes them, and only then deletes the rows. An encode error returns zero statistics, logs the error to standard error, and leaves the rows in place.
-- **Archive names.** An archive pass names the files `user_<key>_<unix seconds>` with the extensions `.mp4` and `.json`. `_nextArchiveTimestamp` picks the first second, from now on, that the index and the archive folder do not use for the key. Two passes of one `RememberSystem` for one key within one second therefore get different names. The timestamp of the later archive can be ahead of the clock.
+- **Archive names.** An archive pass names the files `user_<encoded key>_<unix seconds>` with the extensions `.mp4` and `.json`. `encodeArchiveKey` writes each byte outside `a-z`, `0-9` and `-` as `%XX`, so a key with `/` or `..` cannot leave the archive folder, and keys that differ only in case stay apart on a case-insensitive file system. `_nextArchiveTimestamp` picks the first second, from now on, that the index and the archive folder do not use for the key. Two passes of one `RememberSystem` for one key within one second therefore get different names. The timestamp of the later archive can be ahead of the clock.
 - **Archive index.** `archiveIndex` maps a user key to a map from the timestamp text to an `ArchiveInfo`. The constructor rebuilds the index from the file names in the archive folder. The memory count of each archive comes from its sidecar.
 - **Hybrid query.** The query takes the top `k` active memories. When archives are included, the query adds the top `k` hits of each archive of the key. The query then sorts all hits by score and returns `k` of them.
 - **Archive ranking.** An archive score is the cosine similarity times 0.8. An archive hit has no stored sector, so the code gives it the sector `semantic`. An error in one archive is logged to standard error and does not stop the query.
@@ -108,7 +108,6 @@ Behavior notes:
 - **Recall.** `recallFromArchive` validates the content, finds the archive with `_lookupArchive`, and checks that the video file exists. The method then calls `addMemory` with the metadata `recalled_from`. The method never reads the archive.
 - **Lookup.** `_lookupArchive` matches the argument against the full video path, the file name and the file stem. With a user id, the lookup searches that key only. Without one, the lookup searches every key.
 - **Statistics.** `getStats` adds the archive sizes that exist on disk. The `compression_ratio` field is the total size divided by the database size. The value is 1 when the database file is missing.
-- **Reserved option.** `auto_archive_enabled` is stored as `autoArchiveEnabled`, and no code reads the field.
 - **Error tag.** `recallFromArchive` throws errors with the name `FileNotFoundError`, because the tool layer maps that name to `not_found`.
 
 ### src/remember/active-store.ts

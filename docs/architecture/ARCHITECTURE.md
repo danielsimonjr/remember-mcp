@@ -108,7 +108,7 @@ Edges that the design forbids:
 
 **Initial value.** A new memory starts at 0.85, below 1.0. The eligibility rule is that salience is below the minimum. A `min_salience` of 1.0 then selects every memory that is old enough. The comment in `active-store.ts` says that tests and operators use that setting to archive everything that is eligible by age.
 
-**Trade-offs.** A read changes state. The `query_memory` tool carries `readOnlyHint: true`, and the hint does not show the writes.
+**Trade-offs.** A read changes state. The `query_memory` tool therefore carries no `readOnlyHint` annotation.
 
 ### Archive hits rank below active hits
 
@@ -176,8 +176,8 @@ Indexes: `user_id`, `salience`, `created_at`.
 
 | File | Content |
 |---|---|
-| `user_<key>_<unix seconds>.mp4` | One QR frame for each slice of at most 800 UTF-8 bytes. |
-| `user_<key>_<unix seconds>.json` | `{ version: 1, chunks: [{ text, embedding }], created_at, total_chunks }`. |
+| `user_<encoded key>_<unix seconds>.mp4` | One QR frame for each slice of at most 800 UTF-8 bytes. |
+| `user_<encoded key>_<unix seconds>.json` | `{ version: 1, chunks: [{ text, embedding }], created_at, total_chunks }`. |
 
 The archive index in memory has two levels. The first level is the user key. The second level is the timestamp. Each entry holds the file paths, the creation time and the memory count. The constructor of `RememberSystem` rebuilds the index from the file names.
 
@@ -277,6 +277,6 @@ The claims come from `repo-tools map .`, which reads the whole repository. A dir
 | Claim | Value | Source |
 |---|---|---|
 | totalSourceFiles | 30 | repo-tools map (whole repository) |
-| totalLinesOfCode | 6024 | repo-tools map (whole repository) |
+| totalLinesOfCode | 6062 | repo-tools map (whole repository) |
 | runtimeCircularDeps | 0 | repo-tools map (whole repository) |
 | typeOnlyCircularDeps | 0 | repo-tools map (whole repository) |

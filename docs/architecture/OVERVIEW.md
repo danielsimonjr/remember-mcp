@@ -108,8 +108,8 @@ The claims come from `repo-tools map .`, which reads the whole repository. The o
 | Claim | Value | Source |
 |---|---|---|
 | totalSourceFiles | 30 | repo-tools map (whole repository) |
-| totalLinesOfCode | 6024 | repo-tools map (whole repository) |
-| totalExports | 65 | repo-tools map (whole repository) |
+| totalLinesOfCode | 6062 | repo-tools map (whole repository) |
+| totalExports | 63 | repo-tools map (whole repository) |
 | entryRoots | 3 | repo-tools map (whole repository) |
 | orphanedFiles | 1 | repo-tools map (whole repository) |
 | noImporterFileCount | 1 | repo-tools map (whole repository) |

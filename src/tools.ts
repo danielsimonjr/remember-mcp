@@ -40,7 +40,6 @@ function getSystem(): RememberSystem {
       archive_dir: "mcp_archives/",
       archive_threshold_days: 60,
       archive_min_salience: 0.2,
-      auto_archive_enabled: false,
     });
     scheduler = new ArchivalScheduler(rememberSystem, 86_400, false);
   }
@@ -107,7 +106,8 @@ export const TOOLS: Tool[] = [
   {
     name: "query_memory",
     description: "Query memories with hybrid search",
-    annotations: { readOnlyHint: true, destructiveHint: false },
+    // No readOnlyHint: a query raises the salience and last_seen_at of each returned memory.
+    annotations: { destructiveHint: false },
     inputSchema: {
       type: "object",
       properties: {
@@ -329,7 +329,8 @@ export const HANDLERS: Record<string, ToolHandler> = {
   /**
    * Move old, low-salience memories into a new archive video.
    * Returns the counts and the sizes, and deletes the archived memories from active storage.
-   * When the video encoder fails, the tool archives nothing and returns zero counts.
+   * A pass writes one archive per owner. When the archive of one owner fails, the memories of that owner stay active,
+   * the pass continues with the next owner, and `failed_owners` counts the failure.
    */
   async archive_memories(raw) {
     const system = await agetSystem();
@@ -345,6 +346,7 @@ export const HANDLERS: Record<string, ToolHandler> = {
         active_remaining: stats.active_remaining,
         archive_size_bytes: stats.archive_size_bytes,
         compression_ratio: stats.compression_ratio,
+        failed_owners: stats.failed_owners,
       };
     } catch (err) {
       return { error: "invalid_argument", message: err instanceof Error ? err.message : String(err) };

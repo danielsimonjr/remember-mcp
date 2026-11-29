@@ -9,9 +9,7 @@ function system(dir: string) {
     active_db: join(dir, "active.db"),
     archive_dir: join(dir, "archives") + "/",
     archive_threshold_days: 0,
-    archive_min_salience: 0.5,
-    auto_archive_enabled: false,
-  });
+    archive_min_salience: 0.5,  });
 }
 
 describe("archive names", () => {
