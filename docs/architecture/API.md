@@ -80,7 +80,7 @@ Behavior notes:
 - Without `user_id`, the active search covers the memories of every owner. The archive search covers only the archives of the key `default`.
 - The `sectors` filter applies to active memories only. An archive hit passes the filter.
 - An archive hit has the sector `semantic`, salience 0, and a score that is 0.8 times the cosine similarity. Its `id` is `archive_<timestamp>_<16 hex digits>`, where the digits are a SHA-256 digest of the chunk text.
-- The tool raises the salience of each returned active memory by 0.05 (maximum 1.0) and sets its last-seen time to now. The tool annotation says `readOnlyHint: true`, and the annotation does not show these writes.
+- The tool raises the salience of each returned active memory by 0.05 (maximum 1.0) and sets its last-seen time to now. Because of these writes, the tool carries no `readOnlyHint` annotation. Its annotations hold only `destructiveHint: false`.
 
 Errors: a list of one `invalid_argument` object for an empty query or a bad `k`.
 
