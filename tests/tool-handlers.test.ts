@@ -311,17 +311,22 @@ describe("memory tools over MCP", () => {
       expect(after.total_size).toBe((after.active_db_size as number) + (after.archive_size as number));
     });
 
-    slowTest("scopes the counts to the user, and adds the users up without a user", async () => {
+    slowTest("scopes the counts to the user, to default without a user, and adds the users up with all_owners", async () => {
       const a = user();
       const b = user();
-      const before = (await call("get_stats", {})) as Obj;
+      const before = (await call("get_stats", { all_owners: true })) as Obj;
+      const defaultBefore = (await call("get_stats", {})) as Obj;
       await call("add_memory", { content: "Alice scoped note", user_id: a });
       await call("add_memory", { content: "Bob scoped note one", user_id: b });
       await call("add_memory", { content: "Bob scoped note two", user_id: b });
       expect(((await call("get_stats", { user_id: a })) as Obj).active_count).toBe(1);
       expect(((await call("get_stats", { user_id: b })) as Obj).active_count).toBe(2);
-      const everyone = (await call("get_stats", {})) as Obj;
+      expect(((await call("get_stats", {})) as Obj).active_count).toBe(defaultBefore.active_count as number);
+      const everyone = (await call("get_stats", { all_owners: true })) as Obj;
       expect(everyone.active_count).toBe((before.active_count as number) + 3);
+      // The input schema rejects a non-boolean all_owners before the handler runs.
+      expect((await session.call("get_stats", { all_owners: "true" })).isError).toBe(true);
+      expect(((await call("get_stats", { user_id: a, all_owners: true })) as Obj).error).toBe("invalid_argument");
     });
   });
 });

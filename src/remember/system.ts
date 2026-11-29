@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { basename, extname, join } from "node:path";
-import { ActiveStore, ownerWhere } from "./active-store.ts";
+import { ActiveStore, ownerWhere, type OwnerScope } from "./active-store.ts";
 import { ensureDir } from "./ensure-dir.ts";
 import {
   encodeChunks,
@@ -447,11 +447,8 @@ export class RememberSystem {
     if (!archiveFile || typeof archiveFile !== "string") return null;
     const needle = basename(archiveFile);
     const stem = basename(needle, extname(needle));
-    const key = RememberSystem.archiveKey(userId);
-    const scopes =
-      userId == null
-        ? Object.values(this.archiveIndex)
-        : [this.archiveIndex[key] ?? {}];
+    // No user_id means the owner "default" only, as in query and archive passes.
+    const scopes = [this.archiveIndex[RememberSystem.archiveKey(userId)] ?? {}];
 
     for (const archives of scopes) {
       for (const info of Object.values(archives)) {
@@ -499,11 +496,11 @@ export class RememberSystem {
   }
 
   private _archiveTotals(
-    userId?: string | null,
+    scope: OwnerScope,
   ): { memoryCount: number; fileCount: number; sizeBytes: number } {
-    const groups = userId
-      ? [this.archiveIndex[RememberSystem.archiveKey(userId)] ?? {}]
-      : Object.values(this.archiveIndex);
+    const groups = scope.all_owners
+      ? Object.values(this.archiveIndex)
+      : [this.archiveIndex[RememberSystem.archiveKey(scope.user_id)] ?? {}];
 
     let memoryCount = 0;
     let fileCount = 0;
@@ -522,10 +519,15 @@ export class RememberSystem {
     return { memoryCount, fileCount, sizeBytes };
   }
 
-  async getStats(userId?: string | null): Promise<SystemStats> {
-    const { count: activeCount, avg: avgSalience } =
-      this.active.countAndAvgSalience(userId);
-    const { memoryCount, fileCount, sizeBytes } = this._archiveTotals(userId);
+  /**
+   * Return the counts, the sizes and the average salience for an owner scope.
+   * A string is the `user_id`. No `user_id` means the owner `default` only; `all_owners: true` covers every owner.
+   * `active_db_size` is always the size of the whole database file.
+   */
+  async getStats(scope: OwnerScope | string | null = {}): Promise<SystemStats> {
+    const owners: OwnerScope = typeof scope === "string" || scope === null ? { user_id: scope } : scope;
+    const { count: activeCount, avg: avgSalience } = this.active.countAndAvgSalience(owners);
+    const { memoryCount, fileCount, sizeBytes } = this._archiveTotals(owners);
 
     let activeDbSize = 0;
     if (existsSync(this.activeDb)) {

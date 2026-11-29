@@ -120,7 +120,7 @@ Add content to active storage and record the archive that the content came from.
 |---|---|---|---|
 | `archive_file` | string | yes | The video path, the video file name, or the file name without its extension. |
 | `content` | string | yes | The text to store. The same limits as `add_memory` apply. |
-| `user_id` | string | no | Searches only the archives of this key. Without it, the tool searches the archives of every key. |
+| `user_id` | string | no | Searches only the archives of this key, and stores the recalled memory under this owner. Without it, the tool searches the archives of the owner `default` only. |
 
 Result: the same object as `add_memory`. The stored row also has the metadata `recalled_from`, which holds the video path.
 
@@ -132,7 +132,8 @@ Return statistics for active storage and the archives.
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
-| `user_id` | string | no | Limits the counts to one owner. |
+| `user_id` | string | no | Limits the counts to one owner. Without it, the counts cover the owner `default` only: rows with no owner, an empty owner or the owner `"default"`. |
+| `all_owners` | boolean | no | Counts every owner. Cannot be combined with `user_id`. A value that is not a boolean is refused. |
 
 Result: an object with these fields.
 
@@ -147,6 +148,8 @@ Result: an object with these fields.
 | `total_size` | `active_db_size` plus `archive_size`. |
 | `compression_ratio` | `total_size` divided by `active_db_size`. The value is 1 when the database file is absent. |
 | `avg_salience` | The mean of the decayed salience of the active memories. |
+
+Errors: `invalid_argument` for `all_owners: true` with a `user_id`. The input schema refuses an `all_owners` that is not a boolean.
 
 ## Scheduler tools
 
@@ -301,7 +304,7 @@ export class RememberSystem {
     content: string;
     user_id?: string | null;
   }): Promise<Record<string, unknown>>;
-  getStats(userId?: string | null): Promise<SystemStats>;
+  getStats(scope?: OwnerScope | string | null): Promise<SystemStats>;
   close(): void;
 }
 

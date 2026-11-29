@@ -70,8 +70,14 @@ export interface OwnerScope {
   all_owners?: boolean;
 }
 
-/** Return the SQL condition and its parameters for an owner scope. Throws for `all_owners` with a `user_id`. */
+/**
+ * Return the SQL condition and its parameters for an owner scope.
+ * Throws for `all_owners` with a `user_id`, and for an `all_owners` that is not a boolean.
+ */
 export function ownerWhere(scope: OwnerScope): { sql: string; params: string[] } {
+  if (scope.all_owners !== undefined && typeof scope.all_owners !== "boolean") {
+    throw new Error("all_owners must be a boolean");
+  }
   if (scope.all_owners) {
     if (scope.user_id) throw new Error("all_owners cannot be combined with user_id");
     return { sql: "1 = 1", params: [] };
@@ -311,16 +317,13 @@ export class ActiveStore {
     return Number(row.count);
   }
 
-  countAndAvgSalience(user_id?: string | null): { count: number; avg: number } {
+  /** Count the memories of an owner scope and return their average decayed salience. See `OwnerScope`. */
+  countAndAvgSalience(scope: OwnerScope = {}): { count: number; avg: number } {
     const now = Date.now();
-    const rows = user_id
-      ? (this.db
-          .query(`SELECT salience, last_seen_at FROM memories WHERE user_id = ?`)
-          .all(user_id) as Array<{ salience: number; last_seen_at: number }>)
-      : (this.db.query(`SELECT salience, last_seen_at FROM memories`).all() as Array<{
-          salience: number;
-          last_seen_at: number;
-        }>);
+    const owner = ownerWhere(scope);
+    const rows = this.db
+      .query(`SELECT salience, last_seen_at FROM memories WHERE ${owner.sql}`)
+      .all(...owner.params) as Array<{ salience: number; last_seen_at: number }>;
 
     if (rows.length === 0) return { count: 0, avg: 0 };
     let sum = 0;

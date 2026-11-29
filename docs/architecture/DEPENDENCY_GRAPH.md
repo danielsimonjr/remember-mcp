@@ -272,7 +272,7 @@ The codebase is organized into the following modules:
 **Internal Dependencies:**
 | File | Imports | Type |
 |------|---------|------|
-| `./active-store.ts` | `ActiveStore, ownerWhere` | Import |
+| `./active-store.ts` | `ActiveStore, ownerWhere, OwnerScope` | Import |
 | `./ensure-dir.ts` | `ensureDir` | Import |
 | `./archive.ts` | `encodeChunks, searchSidecar, sidecarChunkCount` | Import |
 | `./types.ts` | `ArchiveIndex, ArchiveInfo, ArchiveStats, HybridMemoryResult, MemoryLocation, SystemStats` | Import |
@@ -392,8 +392,8 @@ graph TD
 |----------|-------|
 | Total Source Files | 30 |
 | Subsystems | 3 |
-| Total Lines of Code | 6062 |
-| Total Exports | 63 |
+| Total Lines of Code | 6244 |
+| Total Exports | 65 |
 | Total Re-exports | 9 |
 | Total Classes | 4 |
 | Total Interfaces | 12 |

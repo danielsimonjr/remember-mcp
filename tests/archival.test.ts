@@ -218,4 +218,50 @@ describe("archival", () => {
     }
     again.close();
   }, 240_000);
+
+  test("get_stats with the owner default counts the rows with no owner too", async () => {
+    const s = system(tmp());
+    await s.addMemory({ content: "an unowned note about lunch" });
+    await s.addMemory({ content: "a default note about the rota", user_id: "default" });
+    await s.addMemory({ content: "alice keeps the pager rota", user_id: "alice" });
+    expect(s.active.count({ user_id: "default" })).toBe(2);
+    expect((await s.getStats({ user_id: "default" })).active_count).toBe(2);
+    expect((await s.getStats()).active_count).toBe(2);
+    expect((await s.getStats({ user_id: "alice" })).active_count).toBe(1);
+    expect((await s.getStats({ all_owners: true })).active_count).toBe(3);
+    s.close();
+  });
+
+  test("get_stats without user_id counts the archives of the owner default only", async () => {
+    const s = system(tmp());
+    await s.addMemory({ content: "alice keeps the pager rota", user_id: "alice" });
+    await s.addMemory({ content: "an unowned note about lunch" });
+    await s.archiveOldMemories({ age_days: 0, min_salience: 1.0, all_owners: true });
+    expect((await s.getStats()).archive_count).toBe(1);
+    expect((await s.getStats({ user_id: "alice" })).archive_count).toBe(1);
+    expect((await s.getStats({ all_owners: true })).archive_count).toBe(2);
+    s.close();
+  }, 120_000);
+
+  test("recall without user_id finds the archives of the owner default only", async () => {
+    const s = system(tmp());
+    await s.addMemory({ content: "alice keeps the pager rota", user_id: "alice" });
+    await s.archiveOldMemories({ age_days: 0, min_salience: 1.0, user_id: "alice" });
+    const file = Object.values(s.archiveIndex["alice"]!)[0]!.file;
+    await expect(s.recallFromArchive({ archive_file: file, content: "alice keeps the pager rota" })).rejects.toThrow(
+      "Unknown archive",
+    );
+    const back = await s.recallFromArchive({ archive_file: file, content: "alice keeps the pager rota", user_id: "alice" });
+    expect(back).toBeTruthy();
+    s.close();
+  }, 120_000);
+
+  test("a non-boolean all_owners is an error", async () => {
+    const s = system(tmp());
+    const bad = "true" as unknown as boolean;
+    await expect(s.query({ query: "x", all_owners: bad })).rejects.toThrow("all_owners must be a boolean");
+    await expect(s.archiveOldMemories({ age_days: 0, all_owners: bad })).rejects.toThrow("all_owners must be a boolean");
+    await expect(s.getStats({ all_owners: bad })).rejects.toThrow("all_owners must be a boolean");
+    s.close();
+  });
 });

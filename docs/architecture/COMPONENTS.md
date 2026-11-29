@@ -59,7 +59,7 @@ Behavior notes:
 - **Fixed configuration.** The server uses the database `remember_mcp.db`, the archive folder `mcp_archives/` and the file index folder `file_index/`. The age threshold is 60 days, the minimum salience is 0.2, and the scheduler interval is 86,400 seconds. The scheduler is created with `enabled` set to false. All paths are relative to the working directory of the process.
 - **Argument coercion.** The helpers `asOptionalString`, `asOptionalStringList`, `asOptionalBool` and `asOptionalNumber` turn each raw argument into a typed value or `undefined`. A string, list or number of the wrong type becomes `undefined`. A boolean of the wrong type takes its default. A list drops its items that are not strings. A number must be finite.
 - **Error mapping.** A thrown error with the name `FileNotFoundError` becomes `not_found`. The name `PermissionError` becomes `permission_denied`. Every other error becomes `invalid_argument`.
-- **Handlers that do not catch.** `get_stats`, `scheduler_status`, `scheduler_control`, `list_indexed_files`, `get_file_info` and `get_file_stats` have no `try` block. An error from these handlers reaches the server wrapper.
+- **Handlers that do not catch.** `scheduler_status`, `scheduler_control`, `list_indexed_files`, `get_file_info` and `get_file_stats` have no `try` block. An error from these handlers reaches the server wrapper.
 - **`shutdown`.** The function closes the memory system and the file indexer, each in its own `try` block that writes a failure to standard error. The function then sets the three singletons to null.
 - **`setup`.** The function builds both singletons ahead of time. Tests and benchmarks use the function. The stdio entry does not call it.
 - **`run_now` and `enabled`.** The handler for `scheduler_control` calls `scheduler.runNow()`. The handler reports `Archival triggered` when `runNow` returns true, and `Scheduler not started` when it returns false. The scheduler runs no pass while `enabled` is false.
@@ -90,7 +90,7 @@ export class RememberSystem {
   query(opts: { ... }): Promise<HybridMemoryResult[]>;
   archiveOldMemories(opts?: { ... }): Promise<ArchiveStats>;
   recallFromArchive(opts: { ... }): Promise<Record<string, unknown>>;
-  getStats(userId?: string | null): Promise<SystemStats>;
+  getStats(scope?: OwnerScope | string | null): Promise<SystemStats>;
   close(): void;
 }
 ```
@@ -169,7 +169,7 @@ export class ActiveStore {
   }): Array<{ id: string; content: string; user_id: string | null }>;
   deleteByIds(ids: string[]): number;
   count(scope?: OwnerScope): number;
-  countAndAvgSalience(user_id?: string | null): { count: number; avg: number };
+  countAndAvgSalience(scope?: OwnerScope): { count: number; avg: number };
   close(): void;
 }
 ```
@@ -182,7 +182,7 @@ Behavior notes:
 - **Initial salience.** A new memory has salience 0.85. The value is below 1.0 on purpose. A `min_salience` of 1.0 then selects fresh memories, because the rule is that salience is below the minimum.
 - **Decay.** Salience halves every 30 days since `last_seen_at`. The code computes the decay when it reads a row. The stored value does not change until a query reinforces the row.
 - **Ranking.** A score is `0.85 × similarity + 0.15 × decayed salience`. The similarity uses `currentVector` on the stored vector of the row. The query reads every row of the owner and computes the score in memory. The cost grows in a straight line with the number of memories.
-- **Owner filter.** `ownerWhere(scope)` builds the owner condition of `query`, `selectEligible` and `count`. A `user_id` selects that owner. No `user_id`, an empty string or `"default"` selects the owner `default`: rows with a null, empty or `"default"` owner. `all_owners: true` selects every row, and throws when a `user_id` is also given. `countAndAvgSalience` keeps its old rule: a false `user_id` selects every row.
+- **Owner filter.** `ownerWhere(scope)` builds the owner condition of `query`, `selectEligible`, `count` and `countAndAvgSalience`. A `user_id` selects that owner. No `user_id`, an empty string or `"default"` selects the owner `default`: rows with a null, empty or `"default"` owner. `all_owners: true` selects every row, and throws when a `user_id` is also given. An `all_owners` that is not a boolean throws `all_owners must be a boolean`.
 - **Reinforcement.** For each returned row, the query sets `last_seen_at` to now and adds 0.05 to the stored salience, with a maximum of 1.0. The update runs in one transaction.
 - **Eligibility.** `selectEligible` keeps rows with `created_at` at or before the threshold and a decayed salience below the minimum. The method sorts the rows by salience, lowest first, and then by age.
 - **Delete count.** `deleteByIds` returns the length of the list that the caller gave. The value is not the number of rows that the database removed.

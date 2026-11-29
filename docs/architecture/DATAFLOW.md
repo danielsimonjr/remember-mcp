@@ -67,8 +67,8 @@ An archive that fails to read is logged to standard error and skipped.
 
 ### get_stats
 
-1. `RememberSystem.getStats()` calls `ActiveStore.countAndAvgSalience()`. The method reads the salience and the last-seen time of each row, and computes the mean of the decayed values.
-2. `_archiveTotals()` walks the archive index, adds the memory counts, and reads the size of each video that exists.
+1. `RememberSystem.getStats()` calls `ActiveStore.countAndAvgSalience()` with the owner scope (no `user_id` means the owner `default`; `all_owners: true` means every owner). The method reads the salience and the last-seen time of each row, and computes the mean of the decayed values.
+2. `_archiveTotals()` walks the archive index of the scope (one key, or every key for `all_owners`), adds the memory counts, and reads the size of each video that exists.
 3. The method reads the size of the database file and returns the nine statistics.
 
 ## Archive operations
@@ -96,7 +96,7 @@ Limits of this path:
 
 1. `HANDLERS.recall_memory` calls `RememberSystem.recallFromArchive()`.
 2. The method validates the content.
-3. `_lookupArchive()` searches the index for the archive name. With an owner, the search stays within the key of that owner. Without an owner, the search covers every key.
+3. `_lookupArchive()` searches the index for the archive name. The search stays within the key of the owner. Without an owner, the key is `default`.
 4. The method throws a `FileNotFoundError` when no archive matches, and again when the video file is missing.
 5. The method calls `addMemory()` with the metadata `recalled_from`, which holds the video path.
 
