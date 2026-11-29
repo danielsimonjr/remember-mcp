@@ -3,12 +3,13 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { ActiveStore } from "./active-store.ts";
 import { ensureDir } from "./ensure-dir.ts";
 import {
   encodeChunks,
+  removeArchiveOutputs,
   searchSidecar,
   sidecarChunkCount,
 } from "./archive.ts";
@@ -403,13 +404,7 @@ export class RememberSystem {
     try {
       this.active.deleteByIds(opts.memoryIds);
     } catch (err) {
-      for (const path of [opts.videoPath, opts.indexPath]) {
-        try {
-          unlinkSync(path);
-        } catch {
-          // The file was not written; nothing to remove.
-        }
-      }
+      removeArchiveOutputs(opts.videoPath, opts.indexPath);
       throw err;
     }
 
