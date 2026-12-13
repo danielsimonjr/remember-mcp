@@ -46,6 +46,7 @@ test_file_index/
 !bunfig.toml
 !sbom.json
 !package-lock.json
+!renovate.json
 
 # Models cache
 .cache/
