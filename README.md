@@ -116,7 +116,7 @@ run `repo-tools check . --docs=docs/architecture`.
 
 ## Migration notes (v2.0)
 
-This release replaces the Python / FastMCP / openmemory-python / memvid stack
+The 2.0 release replaced the Python / FastMCP / openmemory-python / memvid stack
 with a Bun-native TypeScript implementation. The 13-tool MCP surface is
 preserved. PDF/EPUB file indexing is not yet ported (text and code files work).
 

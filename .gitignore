@@ -48,6 +48,9 @@ test_file_index/
 !package-lock.json
 !renovate.json
 
+# repo-tools map writes machine-readable exports beside the tracked .md reports
+docs/architecture/*.yaml
+
 # Models cache
 .cache/
 models/
