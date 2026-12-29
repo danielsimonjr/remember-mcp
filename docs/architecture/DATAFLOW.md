@@ -68,7 +68,7 @@ An archive that fails to read is logged to standard error and skipped.
 ### get_stats
 
 1. `RememberSystem.getStats()` calls `ActiveStore.countAndAvgSalience()` with the owner scope (no `user_id` means the owner `default`; `all_owners: true` means every owner). The method reads the salience and the last-seen time of each row, and computes the mean of the decayed values.
-2. `_archiveTotals()` walks the archive index of the scope (one key, or every key for `all_owners`), adds the memory counts, and reads the size of each video that exists.
+2. `_archiveTotals()` walks the archive index of the scope: one key, or every key for `all_owners`. The method adds the memory counts and reads the size of each video that exists.
 3. The method reads the size of the database file and returns the nine statistics.
 
 ## Archive operations

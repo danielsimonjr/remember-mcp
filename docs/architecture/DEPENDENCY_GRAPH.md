@@ -13,14 +13,13 @@ This document provides a comprehensive dependency graph of all files, components
 ## Table of Contents
 
 1. [Overview](#overview)
-2. [Package Dependencies](#package-dependencies)
-3. [Root Dependencies](#root-dependencies)
-4. [Entry Dependencies](#entry-dependencies)
-5. [Remember Dependencies](#remember-dependencies)
-6. [Dependency Matrix](#dependency-matrix)
-7. [Circular Dependency Analysis](#circular-dependency-analysis)
-8. [Visual Dependency Graph](#visual-dependency-graph)
-9. [Summary Statistics](#summary-statistics)
+2. [Root Dependencies](#root-dependencies)
+3. [Entry Dependencies](#entry-dependencies)
+4. [Remember Dependencies](#remember-dependencies)
+5. [Dependency Matrix](#dependency-matrix)
+6. [Circular Dependency Analysis](#circular-dependency-analysis)
+7. [Visual Dependency Graph](#visual-dependency-graph)
+8. [Summary Statistics](#summary-statistics)
 
 ---
 
